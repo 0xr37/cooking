@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.excludeFromSystemGesture
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -16,11 +17,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import com.example.cooking.ui.theme.CookingTheme
+
+import com.example.cooking.screens.HomeScreen
+import com.example.cooking.screens.CreateScreen
+import com.example.cooking.screens.ViewScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,10 +63,16 @@ fun CookingApp() {
         }
     ) {
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-            Greeting(
-                name = "Android",
-                modifier = Modifier.padding(innerPadding)
-            )
+            when (currentDestination){
+                AppDestinations.HOME ->
+                    HomeScreen(modifier = Modifier.padding(innerPadding))
+
+                AppDestinations.CREATE ->
+                    CreateScreen(modifier = Modifier.padding(innerPadding))
+
+                AppDestinations.VIEW ->
+                    ViewScreen(modifier = Modifier.padding(innerPadding))
+            }
         }
     }
 }
@@ -70,8 +82,8 @@ enum class AppDestinations(
     val icon: Int,
 ) {
     HOME("Home", R.drawable.ic_home),
-    FAVORITES("Favorites", R.drawable.ic_favorite),
-    PROFILE("Profile", R.drawable.ic_account_box),
+    CREATE("Create", R.drawable.ic_favorite),
+    VIEW("Recipes", R.drawable.ic_account_box),
 }
 
 @Composable
