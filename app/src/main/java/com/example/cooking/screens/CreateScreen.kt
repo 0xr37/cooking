@@ -12,6 +12,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -26,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlin.math.exp
 
 @Composable
 fun CreateScreen(modifier: Modifier = Modifier){
@@ -34,6 +39,9 @@ fun CreateScreen(modifier: Modifier = Modifier){
     val options = listOf("Recipes", "Ingredients")
 
     var name by rememberSaveable{ mutableStateOf("") }
+
+    val cuisineOptions = listOf("1", "2", "3")
+    var cuisineOption by rememberSaveable {mutableStateOf(cuisineOptions.first())}
 
     Column(
         modifier = modifier
@@ -70,7 +78,55 @@ fun CreateScreen(modifier: Modifier = Modifier){
         Row(
             modifier = modifier.fillMaxWidth(),
         ) {
+            DropdownField(
+                modifier,
+                "Cuisine",
+                value = cuisineOption,
+                options = cuisineOptions,
+                onChange = {cuisineOption = it}
+            )
+        }
+    }
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DropdownField(
+    modifier: Modifier = Modifier,
+    label: String,
+    value: String,
+    options: List<String>,
+    onChange: (String) -> Unit // callback for selected value
+){
+    var expanded by remember {mutableStateOf(false)}
+
+    // Reference, see reference.md
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        modifier = modifier,
+        onExpandedChange = {expanded = it}
+    ) {
+        OutlinedTextField(
+            label = {Text(label)},
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            modifier = modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+        )
+
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = {Text(option)},
+                    onClick = {
+                        onChange(option)
+                        expanded = false
+                    }
+                )
+            }
         }
     }
 }
