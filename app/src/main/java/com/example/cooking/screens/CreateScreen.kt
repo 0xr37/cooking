@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -22,6 +24,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -37,12 +41,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.input.KeyboardType
-import kotlin.math.exp
+import androidx.compose.ui.res.painterResource
+import com.example.cooking.R
 
+
+private enum class ingredientUnit(val symbol: String){
+    G("g"),
+    LB("lb"),
+    KG("kg"),
+    OZ("oz"),
+    TSP("tsp"),
+    TBSP("tbsp"),
+    PINCH("pinch"),
+    LTR("ltr"),
+    ML("ml")
+}
+
+private class ingredientItem{
+    var name by mutableStateOf("")
+    var amount by mutableStateOf("")
+    var unit by mutableStateOf(ingredientUnit.G)
+}
 @Composable
 fun CreateScreen(modifier: Modifier = Modifier){
 
@@ -61,6 +85,9 @@ fun CreateScreen(modifier: Modifier = Modifier){
 
     var cookTime by rememberSaveable {mutableStateOf("") }
     var servesAmnt by rememberSaveable {mutableStateOf("") }
+
+    var ingredients = rememberSaveable() { mutableStateListOf<ingredientItem>() }
+    val ingredientOptions = listOf("Flour", "Milk", "Eggs")
 
     Column(
         modifier = modifier
@@ -144,6 +171,66 @@ fun CreateScreen(modifier: Modifier = Modifier){
                     onValueChange = { servesAmnt = it },
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+
+        SectionCard(
+            title = "Ingredients"
+        ) {
+            ingredients.forEach { item ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                    // row 1: ingredient name + remove button
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        DropdownField(
+                            label = "Ingredient",
+                            value = item.name.ifEmpty { "Select" },
+                            options = ingredientOptions,
+                            onChange = { item.name = it },
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { ingredients.remove(item) }) {
+                            Icon(
+                                painterResource(R.drawable.close_image),
+                                contentDescription = "Remove ingredient",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
+                    // row 2: amount + unit
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        NumberField(
+                            label = "Amount",
+                            value = item.amount,
+                            onValueChange = { item.amount = it },
+                            modifier = Modifier.weight(1f),
+                        )
+                        DropdownField(
+                            label = "Unit",
+                            value = item.unit.symbol,
+                            options = ingredientUnit.entries.map { it.symbol },
+                            onChange = { selected ->
+                                item.unit = ingredientUnit.entries.first { it.symbol == selected }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            OutlinedButton(
+                onClick = {ingredients.add(ingredientItem())},
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("+ Add ingredient")
             }
         }
     }
