@@ -44,7 +44,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.painterResource
 import com.example.cooking.R
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndSelectAll
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.ui.draw.clip
 
 private enum class IngredientUnit(val symbol: String){
     G("g"),
@@ -204,6 +211,10 @@ fun CreateScreen(modifier: Modifier = Modifier){
                 ingredientOptions = ingredientOptions
             )
         }
+
+        SectionCard(title = "Steps"){
+            StepsEditor()
+        }
     }
 }
 
@@ -254,6 +265,7 @@ fun DropdownField(
 @Composable
 fun SectionCard(
     title: String,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)){
@@ -263,12 +275,13 @@ fun SectionCard(
             color = MaterialTheme.colorScheme.onSurface
         )
         Surface(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surfaceContainer,
-            shape = RoundedCornerShape(24.dp)
+            shape = RoundedCornerShape(24.dp),
+            shadowElevation = 1.dp,
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content
             )
@@ -280,8 +293,8 @@ fun SectionCard(
 private fun NumberField(
     label: String,
     value: String,
-    onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onValueChange: (String) -> Unit
 ) {
     OutlinedTextField(
         value = value,
@@ -297,6 +310,7 @@ private fun NumberField(
 private fun IngredientsEditor(
     ingredients: MutableList<IngredientItem>,
     ingredientOptions: List<String>,
+    modifier: Modifier = Modifier
 ) {
     var ingrName by remember { mutableStateOf("") }
     var ingrAmount by remember { mutableStateOf("") }
@@ -323,10 +337,10 @@ private fun IngredientsEditor(
             label = "Amount",
             value = ingrAmount,
             onValueChange = { ingrAmount = it },
-            modifier = Modifier.weight(1f)
+            modifier = modifier.weight(1f)
         )
         DropdownField(
-            modifier = Modifier.weight(1f),
+            modifier = modifier.weight(1f),
             label = "Unit",
             value = ingrUnit.symbol,
             options = IngredientUnit.entries.map { it.symbol },
@@ -341,7 +355,7 @@ private fun IngredientsEditor(
                 ingrAmount = "" // keep ingredient unit as you will often reuse it
             },
             enabled = canAdd,
-            modifier = Modifier.height(56.dp),
+            modifier = modifier.height(56.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
             Text("Add")
@@ -378,6 +392,115 @@ private fun IngredientsEditor(
                     contentDescription = "Remove ${item.name}",
                     modifier = Modifier.size(18.dp)
                 )
+            }
+        }
+    }
+}
+
+private data class StepItem(
+    val id: Int,
+    val text: String
+)
+
+@Composable
+private fun StepsEditor(modifier: Modifier = Modifier){
+    val state = TextFieldState("Test")
+
+    var stepText by rememberSaveable {mutableStateOf("")}
+    val steps = remember { mutableStateListOf<StepItem>() }
+
+    OutlinedTextField(
+        value = stepText,
+        onValueChange = {stepText = it },
+        label = {Text("New step")},
+        modifier = Modifier.fillMaxWidth(),
+        minLines = 2,
+        shape = RoundedCornerShape(16.dp)
+    )
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+
+        // save button
+        FilledTonalButton(
+            onClick = {
+                val newId = (steps.maxOfOrNull { it.id } ?: 0) + 1 // get biggest id else 0, +1
+                steps.add(StepItem(newId, stepText.trim()))
+            },
+            enabled = stepText.isNotBlank(),
+            modifier = Modifier.weight(1f).height(48.dp),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Text("Save")
+        }
+    }
+
+    if (steps.isNotEmpty()) {
+        HorizontalDivider()
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()){
+        steps.toList().forEachIndexed { index, step ->
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    // Step number indicator
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center){
+                            Text(
+                                text = "${index + 1}",
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+
+                    // step text
+                    Text(
+                        text = step.text,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    // edit button
+                    IconButton(
+                        onClick = {
+                            stepText = step.text
+                        },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_favorite),
+                            contentDescription = "Edit step ${index +1}",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    // remove button
+                    IconButton(
+                        onClick = {
+                            steps.removeAll {it.id == step.id} // find matching id and remove it
+                        },
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.close_image),
+                            contentDescription = "Remove step ${index +1}",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
     }
