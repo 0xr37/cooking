@@ -52,8 +52,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 
-private enum class IngredientUnit(val symbol: String){
+enum class IngredientUnit(val symbol: String){
     G("g"),
     KG("kg"),
     ML("ml"),
@@ -66,7 +68,7 @@ private enum class IngredientUnit(val symbol: String){
     UNITS("units") // e.g. eggs
 }
 
-private data class IngredientItem(
+data class IngredientItem(
     val name: String,
     val amount: String,
     val unit: IngredientUnit
@@ -290,7 +292,7 @@ fun SectionCard(
 }
 
 @Composable
-private fun NumberField(
+fun NumberField(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
@@ -307,7 +309,7 @@ private fun NumberField(
 }
 
 @Composable
-private fun IngredientsEditor(
+fun IngredientsEditor(
     ingredients: MutableList<IngredientItem>,
     ingredientOptions: List<String>,
     modifier: Modifier = Modifier
@@ -397,17 +399,23 @@ private fun IngredientsEditor(
     }
 }
 
-private data class StepItem(
+data class StepItem(
     val id: Int,
-    val text: String
+    var text: String
 )
 
 @Composable
 private fun StepsEditor(modifier: Modifier = Modifier){
-    val state = TextFieldState("Test")
-
     var stepText by rememberSaveable {mutableStateOf("")}
     val steps = remember { mutableStateListOf<StepItem>() }
+
+    var editingId by rememberSaveable {mutableStateOf<Int?>(null) }
+    val isEditing = editingId != null
+
+    fun clearTextField(){
+        stepText = ""
+        editingId = null
+    }
 
     OutlinedTextField(
         value = stepText,
@@ -423,17 +431,39 @@ private fun StepsEditor(modifier: Modifier = Modifier){
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
 
+        if (isEditing){
+            FilledTonalButton(
+                onClick = { clearTextField()},
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.weight(1f)
+
+            ) {
+                Text("Cancel")
+            }
+        }
+
         // save button
         FilledTonalButton(
             onClick = {
-                val newId = (steps.maxOfOrNull { it.id } ?: 0) + 1 // get biggest id else 0, +1
-                steps.add(StepItem(newId, stepText.trim()))
+                val id = editingId
+                if (id == null) {
+                    val newId = (steps.maxOfOrNull { it.id } ?: 0) + 1 // get biggest id else 0, +1
+                    steps.add(StepItem(newId, stepText.trim()))
+                    clearTextField()
+                } else {
+                    steps[id].text = stepText
+                    clearTextField()
+                }
             },
             enabled = stepText.isNotBlank(),
             modifier = Modifier.weight(1f).height(48.dp),
             shape = RoundedCornerShape(16.dp)
         ) {
-            Text("Save")
+            if (isEditing) {
+                Text("Save")
+            } else {
+                Text("Add step")
+            }
         }
     }
 
@@ -444,12 +474,15 @@ private fun StepsEditor(modifier: Modifier = Modifier){
     Column(modifier = Modifier.fillMaxWidth()){
         steps.toList().forEachIndexed { index, step ->
             Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer,
+                color = when {
+                    editingId == index -> MaterialTheme.colorScheme.secondaryContainer
+                    else -> Color.Transparent
+                },
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier,
+                    modifier = Modifier.padding(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
 
@@ -470,13 +503,14 @@ private fun StepsEditor(modifier: Modifier = Modifier){
                     // step text
                     Text(
                         text = step.text,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp)
                     )
 
                     // edit button
                     IconButton(
                         onClick = {
                             stepText = step.text
+                            editingId = index
                         },
                         modifier = Modifier.size(40.dp)
                     ) {
