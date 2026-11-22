@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -39,6 +40,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.KeyboardType
 import kotlin.math.exp
 
 @Composable
@@ -54,6 +56,12 @@ fun CreateScreen(modifier: Modifier = Modifier){
 
     var showNewCuisine by rememberSaveable { mutableStateOf(false)}
 
+    val methodOptions = listOf("Oven", "Fried", "Air-fryer")
+    var methodOption by rememberSaveable {mutableStateOf(methodOptions.first()) }
+
+    var cookTime by rememberSaveable {mutableStateOf("") }
+    var servesAmnt by rememberSaveable {mutableStateOf("") }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -64,7 +72,7 @@ fun CreateScreen(modifier: Modifier = Modifier){
         Text("Create & edit")
 
         //Reference: https://developer.android.com/develop/ui/compose/components/segmented-button
-        SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             options.forEachIndexed { index, string ->
                 SegmentedButton(
                     selected = selectedIndex == index,
@@ -85,13 +93,13 @@ fun CreateScreen(modifier: Modifier = Modifier){
                 value = name,
                 onValueChange = {name = it},
                 label = {Text("Name")},
-                modifier = modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp)
             )
 
             Row(
-                modifier = modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -105,11 +113,37 @@ fun CreateScreen(modifier: Modifier = Modifier){
 
                 FilledTonalButton(
                     onClick = { showNewCuisine = true },
-                    modifier = modifier.height(56.dp),
+                    modifier = Modifier.height(56.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text("New")
                 }
+            }
+
+            DropdownField(
+                modifier = Modifier.fillMaxWidth(),
+                label = "Method",
+                value = methodOption,
+                options = methodOptions,
+                onChange = {methodOption = it}
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                NumberField(
+                    label = "Cook time (min)",
+                    value = cookTime,
+                    onValueChange = { cookTime = it },
+                    modifier = Modifier.weight(1f),
+                )
+                NumberField(
+                    label = "Serves",
+                    value = servesAmnt,
+                    onValueChange = { servesAmnt = it },
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -182,4 +216,21 @@ fun SectionCard(
             )
         }
     }
+}
+
+@Composable
+private fun NumberField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier,
+    )
 }
