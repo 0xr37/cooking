@@ -44,6 +44,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.painterResource
 import com.example.cooking.R
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
@@ -54,6 +56,16 @@ import androidx.compose.material3.TextField
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.zIndex
+import kotlin.collections.getValue
+import kotlin.math.abs
 
 enum class IngredientUnit(val symbol: String){
     G("g"),
@@ -404,6 +416,10 @@ data class StepItem(
     var text: String
 )
 
+private fun <T> MutableList<T>.move(from: Int, to: Int) {
+    add(to, removeAt(from))
+}
+
 @Composable
 private fun StepsEditor(modifier: Modifier = Modifier){
     var stepText by rememberSaveable {mutableStateOf("")}
@@ -421,6 +437,7 @@ private fun StepsEditor(modifier: Modifier = Modifier){
         value = stepText,
         onValueChange = {stepText = it },
         label = {Text("New step")},
+        placeholder = {Text("Add milk...", color= MaterialTheme.colorScheme.onSurfaceVariant)},
         modifier = Modifier.fillMaxWidth(),
         minLines = 2,
         shape = RoundedCornerShape(16.dp)
@@ -435,8 +452,7 @@ private fun StepsEditor(modifier: Modifier = Modifier){
             FilledTonalButton(
                 onClick = { clearTextField()},
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.weight(1f)
-
+                modifier = Modifier.weight(1f).height(48.dp),
             ) {
                 Text("Cancel")
             }
@@ -449,11 +465,11 @@ private fun StepsEditor(modifier: Modifier = Modifier){
                 if (id == null) {
                     val newId = (steps.maxOfOrNull { it.id } ?: 0) + 1 // get biggest id else 0, +1
                     steps.add(StepItem(newId, stepText.trim()))
-                    clearTextField()
                 } else {
-                    steps[id].text = stepText
-                    clearTextField()
+                    steps.firstOrNull {it.id == id }?.text = stepText
                 }
+
+                clearTextField()
             },
             enabled = stepText.isNotBlank(),
             modifier = Modifier.weight(1f).height(48.dp),
@@ -471,20 +487,87 @@ private fun StepsEditor(modifier: Modifier = Modifier){
         HorizontalDivider()
     }
 
-    Column(modifier = Modifier.fillMaxWidth()){
-        steps.toList().forEachIndexed { index, step ->
+    var draggingId by remember {mutableStateOf<Int?>(null) }
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val stepHeight = remember { mutableStateMapOf<Int, Int>() } // map each step container to its height
+
+    LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp)){
+        itemsIndexed(steps, key = { _, step -> step.id} ){ index, step -> // each item is identified with key step.id
+
             Surface(
                 color = when {
-                    editingId == index -> MaterialTheme.colorScheme.secondaryContainer
+                    editingId == step.id -> MaterialTheme.colorScheme.secondaryContainer
+                    draggingId == step.id -> MaterialTheme.colorScheme.secondaryContainer
                     else -> Color.Transparent
                 },
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
+                    .onSizeChanged {stepHeight[step.id] = it.height} // save each item height to map
+                    .zIndex(if (draggingId != step.id) 1f else 0f) // let dragged row appear above others
+                    .graphicsLayer( // a separate layer for drawing the item
+                        // translationY = y position for given element
+                        translationY = if (draggingId == step.id) dragOffsetY else 0f
+                    )
+                    .then( // attach a modifier
+                        // if row not being dragged, animate item so it slides to new position
+                        if (draggingId != step.id) Modifier.animateItem() else Modifier
+                    ),
+                shadowElevation = if (draggingId == step.id) 4.dp else 0.dp
             ) {
                 Row(
                     modifier = Modifier.padding(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+
+                    Icon(
+                        painterResource(R.drawable.move_image),
+                        contentDescription = "Move step",
+                        modifier = Modifier.size(20.dp).weight(0.1f)
+                            .pointerInput(step.id){
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        draggingId = step.id // which step by key are we trying to drag
+                                        dragOffsetY = 0f
+                                    },
+                                    onDragEnd = {
+                                        draggingId = null
+                                        dragOffsetY = 0f
+                                    },
+                                    onDragCancel = {
+                                        draggingId = null
+                                        dragOffsetY = 0f
+                                    },
+                                    onDrag = {change, dragAmount ->
+                                        // mark pointer event as handled so no other gestures can accept it
+                                        change.consume()
+
+                                        dragOffsetY += dragAmount.y
+
+                                        // starting index of step we're dragging
+                                        val from = steps.indexOfFirst { draggingId == it.id }
+
+                                        if (from == -1){
+                                            return@detectDragGesturesAfterLongPress
+                                        }
+
+                                        // if dragging up then stepIndex +1, else stepIndex -1
+                                        val to = if (dragOffsetY > 0) from + 1 else from -1
+
+                                        // get height of the neighbour we're dragging towards
+                                        val neighbour = steps.getOrNull(to)
+                                        val neighbourHeight = stepHeight[neighbour?.id]?.toFloat() ?: return@detectDragGesturesAfterLongPress
+
+                                        // if distance of drag is more than 1/2 of neighbourHeight
+                                        if (abs(dragOffsetY) > neighbourHeight / 2f){
+                                            steps.move(from, to)
+
+                                            // new value for dragOffset after each swap
+                                            dragOffsetY -= (to - from) * neighbourHeight
+                                        }
+                                    }
+                                )
+                            }
+                    )
 
                     // Step number indicator
                     Surface(
@@ -510,12 +593,12 @@ private fun StepsEditor(modifier: Modifier = Modifier){
                     IconButton(
                         onClick = {
                             stepText = step.text
-                            editingId = index
+                            editingId = step.id
                         },
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            painterResource(R.drawable.ic_favorite),
+                            painterResource(R.drawable.edit),
                             contentDescription = "Edit step ${index +1}",
                             modifier = Modifier.size(18.dp)
                         )
@@ -525,6 +608,9 @@ private fun StepsEditor(modifier: Modifier = Modifier){
                     IconButton(
                         onClick = {
                             steps.removeAll {it.id == step.id} // find matching id and remove it
+                            if (editingId == step.id){
+                                clearTextField()
+                            }
                         },
                         modifier = Modifier.size(40.dp)
                     ) {
