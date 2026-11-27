@@ -1,6 +1,5 @@
 package com.example.cooking.screens
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -66,6 +65,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import kotlin.collections.getValue
 import kotlin.math.abs
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 
 enum class IngredientUnit(val symbol: String){
     G("g"),
@@ -105,19 +106,80 @@ fun CreateScreen(modifier: Modifier = Modifier){
     var servesAmnt by rememberSaveable {mutableStateOf("") }
 
     val ingredients = remember { mutableStateListOf<IngredientItem>() }
-    val ingredientOptions = listOf("Flour", "Milk", "Eggs")
+
+    // replace this with the database later
+    val allIngredients = remember {
+        mutableStateListOf(
+            Ingredients(
+                id = 1,
+                name = "Flour",
+                packPrice = 1.5f,
+                packGrams = 1000f,
+                notes = "test",
+                caloriesPer100g = 100f,
+                proteinPer100g = 10f,
+                carbsPer100g = 20f,
+                fatPer100g = 1f,
+                fibrePer100g = 3f,
+                shops = listOf("Tesco", "Lidl")
+            ),
+            Ingredients(
+                id = 2,
+                name = "Milk",
+                packPrice = 1f,
+                packGrams = 1000f,
+                caloriesPer100g = 20f,
+                proteinPer100g = 50f,
+                carbsPer100g = 0.5f,
+                fatPer100g = 1f,
+                fibrePer100g = 0f,
+                shops = listOf("Tesco")
+            ),
+            Ingredients(
+                id = 3,
+                name = "Eggs",
+                notes = "Keep in the fridge",
+                caloriesPer100g = 20f,
+                proteinPer100g = 30f,
+                carbsPer100g = 40f,
+                fatPer100g = 10f,
+                fibrePer100g = 0f
+            )
+        )
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(state = rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+            .then(
+                if (selectedIndex == 0) {
+                    Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)
+                } else {
+                    Modifier
+                }
+            ),
+        //.background(color = Color.Green),
+        verticalArrangement = if (selectedIndex == 0) {
+            Arrangement.spacedBy(20.dp)
+        } else{
+            Arrangement.Top
+        }
     ) {
         var titleMenuExpanded by remember { mutableStateOf(false) }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    // the ingredients tab does not scroll the header, so give it the same side and top padding
+                    // the recipes column has. keeps the header in the same place on both tabs
+                    if (selectedIndex == 1){
+                        Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)
+                    } else{
+                        Modifier
+                    }
+                ),
+            //.background(color = Color.Green),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -156,6 +218,11 @@ fun CreateScreen(modifier: Modifier = Modifier){
                     }
                 }
             }
+        }
+
+        if (selectedIndex == 1){
+            IngredientsPage(allIngredients)
+            return@Column
         }
 
         SectionCard(
@@ -222,7 +289,7 @@ fun CreateScreen(modifier: Modifier = Modifier){
         SectionCard(title = "Ingredients") {
             IngredientsEditor(
                 ingredients = ingredients,
-                ingredientOptions = ingredientOptions
+                allIngredients = allIngredients
             )
         }
 
@@ -323,22 +390,20 @@ fun NumberField(
 @Composable
 fun IngredientsEditor(
     ingredients: MutableList<IngredientItem>,
-    ingredientOptions: List<String>,
+    allIngredients: MutableList<Ingredients>,
     modifier: Modifier = Modifier
 ) {
     var ingrName by remember { mutableStateOf("") }
     var ingrAmount by remember { mutableStateOf("") }
     var ingrUnit by remember { mutableStateOf(IngredientUnit.G) }
 
-    val canAdd = ingrName.isNotEmpty() && ingrAmount.isNotEmpty()
+    val canAdd = ingrName.isNotBlank() && ingrAmount.isNotBlank()
 
-    // select ingredient
-    DropdownField(
-        modifier = Modifier.fillMaxWidth(),
-        label = "Ingredient",
-        value = ingrName.ifEmpty { "Select" },
-        options = ingredientOptions,
-        onChange = { ingrName = it }
+    // type the ingredient, matching ones from the ingredients tab show as suggestions
+    IngredientNameField(
+        value = ingrName,
+        onValueChange = { ingrName = it },
+        options = allIngredients.map { it.name }
     )
 
     // separate row under for amount & units to fit all components
@@ -364,7 +429,16 @@ fun IngredientsEditor(
         )
         FilledTonalButton(
             onClick = {
-                ingredients.add(IngredientItem(ingrName, ingrAmount, ingrUnit))
+                val typedName = ingrName.trim()
+                val existing = allIngredients.firstOrNull { it.name.equals(typedName, ignoreCase = true) }
+
+                // a name that is not in the ingredients tab yet gets added there too
+                if (existing == null) {
+                    allIngredients.add(Ingredients(id = allIngredients.nextId(), name = typedName))
+                }
+
+                // if it already existed, use its spelling
+                ingredients.add(IngredientItem(existing?.name ?: typedName, ingrAmount, ingrUnit))
                 ingrName = "" // clear ingredient name & amount
                 ingrAmount = "" // keep ingredient unit as you will often reuse it
             },
@@ -406,6 +480,64 @@ fun IngredientsEditor(
                     contentDescription = "Remove ${item.name}",
                     modifier = Modifier.size(18.dp)
                 )
+            }
+        }
+    }
+}
+
+// text field where you type an ingredient and get suggestions under it
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun IngredientNameField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    options: List<String>,
+    modifier: Modifier = Modifier
+) {
+
+    var expanded by remember { mutableStateOf(false) }
+
+    val typed = value.trim()
+    val suggestions = if (typed.isEmpty()) {
+        emptyList()
+    } else {
+        options // a name that is already typed in full is left out
+            .filter { it.contains(typed, ignoreCase = true) && !it.equals(typed, ignoreCase = true) }
+            .take(5) // limit to 5
+    }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        modifier = modifier.fillMaxWidth(),
+        onExpandedChange = { expanded = it }
+    ) {
+        OutlinedTextField(
+            label = { Text("Ingredient") },
+            value = value,
+            onValueChange = {
+                onValueChange(it)
+                expanded = true // show suggestions while typing
+            },
+            singleLine = true,
+            modifier = Modifier
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                .fillMaxWidth()
+        )
+
+        if (suggestions.isNotEmpty()) {
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                suggestions.forEach { suggestion ->
+                    DropdownMenuItem(
+                        text = { Text(suggestion) },
+                        onClick = {
+                            onValueChange(suggestion)
+                            expanded = false
+                        }
+                    )
+                }
             }
         }
     }
