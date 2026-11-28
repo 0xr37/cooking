@@ -67,6 +67,16 @@ import kotlin.collections.getValue
 import kotlin.math.abs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import com.example.cooking.data.IngredientItem
+import com.example.cooking.data.LineNumbers
+import com.example.cooking.data.Macros
+import com.example.cooking.data.Recipe
+import com.example.cooking.data.StepItem
+import com.example.cooking.data.lineNumbers
+import com.example.cooking.data.roundNumber
+import com.example.cooking.data.toNumber
+import kotlin.math.roundToInt
+import com.example.cooking.data.calculateMacros
 
 enum class IngredientUnit(val symbol: String){
     G("g"),
@@ -81,11 +91,6 @@ enum class IngredientUnit(val symbol: String){
     UNITS("units") // e.g. eggs
 }
 
-data class IngredientItem(
-    val name: String,
-    val amount: String,
-    val unit: IngredientUnit
-)
 @Composable
 fun CreateScreen(modifier: Modifier = Modifier){
 
@@ -106,6 +111,15 @@ fun CreateScreen(modifier: Modifier = Modifier){
     var servesAmnt by rememberSaveable {mutableStateOf("") }
 
     val ingredients = remember { mutableStateListOf<IngredientItem>() }
+
+    val steps = remember { mutableStateListOf<StepItem>() }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var ownCalories by rememberSaveable { mutableStateOf("") }
+    var ownProtein by rememberSaveable { mutableStateOf("") }
+    var ownCarbs by rememberSaveable { mutableStateOf("") }
+    var ownFat by rememberSaveable { mutableStateOf("") }
+    var ownFibre by rememberSaveable { mutableStateOf("") }
+    val recipes = remember { mutableStateListOf<Recipe>() }
 
     // replace this with the database later
     val allIngredients = remember {
@@ -147,6 +161,10 @@ fun CreateScreen(modifier: Modifier = Modifier){
             )
         )
     }
+
+    //
+    val numbers = lineNumbers(ingredients, allIngredients) // macros of each ingredient added
+    val calculated = calculateMacros(numbers, 0.0f) // calculated macros for recipe proportional to weight of each ingredient
 
     Column(
         modifier = modifier
@@ -294,7 +312,117 @@ fun CreateScreen(modifier: Modifier = Modifier){
         }
 
         SectionCard(title = "Steps"){
-            StepsEditor()
+            StepsEditor(steps)
+        }
+
+        SectionCard(title = "Misc") {
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                MacroTile("kcal", roundNumber(calculated.calories), Modifier.weight(1f))
+                MacroTile("Protein", "${roundNumber(calculated.protein)} g", Modifier.weight(1f))
+                MacroTile("Carbs", "${roundNumber(calculated.carbs)} g", Modifier.weight(1f))
+                MacroTile("Fat", "${roundNumber(calculated.fat)} g", Modifier.weight(1f))
+                MacroTile("Fibre", "${roundNumber(calculated.fibre)} g", Modifier.weight(1f))
+            }
+
+            InfoRow("Price", "0")
+
+            HorizontalDivider()
+
+            // numbers typed here override the worked out ones, in case macros are provided with the recipe you're trying to enter
+            Text(
+                text = "Override macros, leave empty to use the ones above",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                NumberField(
+                    label = "Calories",
+                    value = ownCalories,
+                    onValueChange = { ownCalories = it },
+                    modifier = Modifier.weight(1f)
+                )
+                NumberField(
+                    label = "Protein (g)",
+                    value = ownProtein,
+                    onValueChange = { ownProtein = it },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                NumberField(
+                    label = "Carbs (g)",
+                    value = ownCarbs,
+                    onValueChange = { ownCarbs = it },
+                    modifier = Modifier.weight(1f)
+                )
+                NumberField(
+                    label = "Fat (g)",
+                    value = ownFat,
+                    onValueChange = { ownFat = it },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            NumberField(
+                label = "Fibre (g)",
+                value = ownFibre,
+                onValueChange = { ownFibre = it },
+                modifier = Modifier.fillMaxWidth(0.5f)
+            )
+        }
+
+        SectionCard(title = "Notes") {
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it },
+                label = { Text("Notes") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                shape = RoundedCornerShape(16.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+
+            FilledTonalButton(
+                onClick = {
+                    val recipe = Recipe(
+                        recipeId = (recipes.maxOfOrNull { it.recipeId } ?: 0) + 1,
+                        recipeName = name.trim(),
+                        cookTimeMinutes = cookTime.toNumber()?.toInt() ?: 0,
+                        servings = (servesAmnt.toNumber()?.toInt() ?: 1).coerceAtLeast(1),
+                        notes = notes.ifBlank { null },
+                        overrideCalories = ownCalories.toNumber(),
+                        overrideProtein = ownProtein.toNumber(),
+                        overrideCarbs = ownCarbs.toNumber(),
+                        overrideFat = ownFat.toNumber(),
+                        overrideFibre = ownFibre.toNumber()
+                    )
+
+                    recipes.add(recipe)
+
+                },
+                enabled = name.isNotBlank(),
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text("Save recipe")
+            }
         }
     }
 }
@@ -543,19 +671,15 @@ private fun IngredientNameField(
     }
 }
 
-data class StepItem(
-    val id: Int,
-    var text: String
-)
+
 
 private fun <T> MutableList<T>.move(from: Int, to: Int) {
     add(to, removeAt(from))
 }
 
 @Composable
-private fun StepsEditor(modifier: Modifier = Modifier){
+private fun StepsEditor(steps: MutableList<StepItem>, modifier: Modifier = Modifier){
     var stepText by rememberSaveable {mutableStateOf("")}
-    val steps = remember { mutableStateListOf<StepItem>() }
 
     var editingId by rememberSaveable {mutableStateOf<Int?>(null) }
     val isEditing = editingId != null

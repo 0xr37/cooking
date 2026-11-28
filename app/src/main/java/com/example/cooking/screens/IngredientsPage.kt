@@ -597,7 +597,7 @@ fun IngredientsRow(
 
 // small box with a value and a label under it
 @Composable
-private fun MacroTile(label: String, value: String, modifier: Modifier = Modifier) {
+fun MacroTile(label: String, value: String, modifier: Modifier = Modifier) {
 	Surface(
 		modifier = modifier,
 		color = MaterialTheme.colorScheme.surface,
