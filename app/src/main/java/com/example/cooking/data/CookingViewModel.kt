@@ -7,15 +7,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.withTransaction
 import com.example.cooking.screens.IngredientUnit
 import com.example.cooking.screens.Ingredients
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.collections.map
 
 class CookingViewModel(application: Application) : AndroidViewModel(application) {
 	private val db = AppDatabase.getDatabase(application)
@@ -23,6 +27,8 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 	private val dao = db.cookingDao()
 
 	var message by mutableStateOf<String?>(null)
+	var searchText by mutableStateOf("")
+	var onlyFavourites by mutableStateOf(false)
 
 	val ingredients: StateFlow<List<Ingredients>> = dao.getIngredients().map { ingredients ->
 		ingredients.map {ingredient -> toIngredients(ingredient)}
@@ -133,7 +139,11 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 				} else {
 					dao.findCuisineByName(cuisine)
 				}
-				val methodId = dao.findMethodByName(cuisine)
+				val methodId = if (method.isEmpty()) {
+					null
+				} else {
+					dao.findMethodByName(method)
+				}
 
 				val savedRecipe = if (recipe.recipeId == 0) null else dao.getRecipe(recipe.recipeId)
 				val newRecipe = recipe.copy(
@@ -159,14 +169,30 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 
 				dao.deleteLines(recipeId)
 				dao.insertLines(buildLines(recipeId, lines))
-
-
-				dao.insertRecipe(recipe).toInt()
 			}
 
 			message = "Recipe saved"
 		}
 	}
+
+	val recipes: StateFlow<List<RecipeDetails>> =
+		combine(dao.getRecipeRows(), dao.getLineRows(), dao.getSteps()) { rows, lines, steps ->
+			rows.map { row ->
+				val id = row.recipe.recipeId
+				val recipeLines = lines.filter { it.recipeId == id }
+				val numbers = recipeLines.map { it.toNumbers() }
+
+				RecipeDetails(
+					recipe = row.recipe,
+					cuisine = row.cuisineName,
+					method = row.methodName,
+					lines = recipeLines,
+					steps = steps.filter { it.recipeId == id }.map { it.instruction },
+					calculated = calculateMacros(numbers, row.fatAddedPer100g ?: 0f),
+					price = calculatePrice(numbers)
+				)
+			}
+		}.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
 	fun showMessage(text: String){
 		message = text
@@ -198,3 +224,36 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 		return rows
 	}
 }
+
+class RecipeDetails(
+	val recipe: Recipe,
+	val cuisine: String?,
+	val method: String?,
+	val lines: List<LineRow>,
+	val steps: List<String>,
+	val calculated: Macros,
+	val price: Float
+)
+
+data class RecipeRow(
+	@Embedded val recipe: Recipe,
+	@ColumnInfo(name = "cuisine_name") val cuisineName: String?,
+	@ColumnInfo(name = "method_name") val methodName: String?,
+	@ColumnInfo(name = "fat_added_per_100g") val fatAddedPer100g: Float?
+)
+
+// one ingredient line of a recipe with the ingredient's macros and its cheapest cost per gram
+data class LineRow(
+	@ColumnInfo(name = "recipe_id") val recipeId: Int,
+	@ColumnInfo(name = "ingredient_id") val ingredientId: Int,
+	@ColumnInfo(name = "ingredient_name") val name: String,
+	val quantity: Float,
+	val unit: String,
+	val grams: Float,
+	@ColumnInfo(name = "calories_per_100g") val caloriesPer100g: Float,
+	@ColumnInfo(name = "protein_per_100g") val proteinPer100g: Float,
+	@ColumnInfo(name = "carbs_per_100g") val carbsPer100g: Float,
+	@ColumnInfo(name = "fat_per_100g") val fatPer100g: Float,
+	@ColumnInfo(name = "fibre_per_100g") val fibrePer100g: Float,
+	@ColumnInfo(name = "cost_per_gram") val costPerGram: Float?
+)

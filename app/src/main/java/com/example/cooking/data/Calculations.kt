@@ -93,3 +93,17 @@ fun calculateMacros(lines: List<LineNumbers>, fatAdded: Float): Macros {
 		fibre = fibre
 	)
 }
+
+fun LineRow.toNumbers() = LineNumbers(
+	grams = grams,
+	per100g = Macros(caloriesPer100g, proteinPer100g, carbsPer100g, fatPer100g, fibrePer100g),
+	costPerGram = costPerGram ?: 0f
+)
+
+fun calculatePrice(lines: List<LineNumbers>): Float {
+	var price = 0f
+	for (line in lines) {
+		price += line.grams * line.costPerGram
+	}
+	return price
+}

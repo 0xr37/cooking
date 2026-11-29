@@ -51,6 +51,29 @@ interface CookingDao {
 	@Update
 	suspend fun updateRecipe(recipe: Recipe)
 
+	@Query(
+		"""
+		SELECT recipe.*, cuisine.cuisine_name, cooking_method.method_name, cooking_method.fat_added_per_100g
+		FROM recipe
+		LEFT JOIN cuisine ON cuisine.cuisine_id = recipe.cuisine_id
+		LEFT JOIN cooking_method ON cooking_method.method_id = recipe.method_id
+		ORDER BY recipe.recipe_name COLLATE NOCASE
+		"""
+	)
+	fun getRecipeRows(): Flow<List<RecipeRow>>
+
+	@Query(
+		"""
+        SELECT ri.recipe_id, ri.ingredient_id, i.ingredient_name, ri.quantity, ri.unit, ri.grams,
+				i.calories_per_100g, i.protein_per_100g, i.carbs_per_100g, i.fat_per_100g, i.fibre_per_100g,
+				i.pack_grams, i.pack_price
+		FROM recipe_ingredient ri
+		JOIN ingredient i ON i.ingredient_id = ri.ingredient_id
+		ORDER BY ri.rowid
+		"""
+	)
+	fun getLineRows(): Flow<List<LineRow>>
+
 	// steps
 
 	@Query("SELECT * FROM recipe_step ORDER BY recipe_id, step_number")

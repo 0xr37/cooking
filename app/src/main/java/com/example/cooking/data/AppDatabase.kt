@@ -30,7 +30,11 @@ abstract class AppDatabase : RoomDatabase() {
 		// one database for the whole app
 		fun getDatabase(context: Context): AppDatabase {
 			return instance ?: synchronized(this) {
-				instance ?: Room.databaseBuilder(
+				instance ?: run{
+					context.applicationContext.deleteDatabase("cooking_database")
+				}
+
+				Room.databaseBuilder(
 					context.applicationContext,
 					AppDatabase::class.java,
 					"cooking_database"
