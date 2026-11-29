@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- dark window background while the app starts, so it does not flash white on a dark phone -->
+    <style name="Theme.Cooking" parent="android:Theme.Material.NoActionBar" />
+</resources>

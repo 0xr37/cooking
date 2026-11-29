@@ -1,6 +1,11 @@
 package com.example.cooking.screens
 
 import android.app.AlertDialog
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.graphics.Paint
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -39,18 +44,22 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.cooking.R
 import com.example.cooking.data.CookingViewModel
 import com.example.cooking.data.Macros
 import com.example.cooking.data.RecipeDetails
 import com.example.cooking.data.roundNumber
+import kotlin.math.sqrt
 
 @Composable
 fun ViewScreen(
@@ -309,6 +318,47 @@ private fun RecipesList(
 	modifier: Modifier = Modifier
 ) {
 	val shownRecipes = filterRecipes(recipes, viewModel)
+
+	// shake to cook: a shake opens a random recipe from the list on screen
+	// this list only exists while the Recipes tab is open, so the sensor is off everywhere else
+	val context = LocalContext.current
+	val latestRecipes by rememberUpdatedState(shownRecipes) // so the listener always sees the current search
+	val latestOnOpen by rememberUpdatedState(onOpen)
+
+	LifecycleResumeEffect(viewModel.shakeToCook) {
+		val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+		val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+		var lastShake = 0L
+
+		val listener = object : SensorEventListener {
+			override fun onSensorChanged(event: SensorEvent) {
+				val x = event.values[0]
+				val y = event.values[1]
+				val z = event.values[2]
+
+				// total pull on the phone in g, about 1 when it is lying still
+				val force = sqrt(x * x + y * y + z * z) / SensorManager.GRAVITY_EARTH
+				val now = System.currentTimeMillis()
+
+				// wait a second between shakes so one shake opens one recipe
+				if (force > 2.5f && now - lastShake > 1000 && latestRecipes.isNotEmpty()) {
+					lastShake = now
+					latestOnOpen(latestRecipes.random().recipe.recipeId)
+				}
+			}
+
+			override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+		}
+
+		if (viewModel.shakeToCook && accelerometer != null) {
+			sensorManager.registerListener(listener, accelerometer, SensorManager.SENSOR_DELAY_UI)
+		}
+
+		// stop listening when the app is paused or the Recipes tab is left
+		onPauseOrDispose {
+			sensorManager.unregisterListener(listener)
+		}
+	}
 
 	Column(modifier = modifier.fillMaxSize()) {
 

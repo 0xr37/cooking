@@ -39,11 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.cooking.R
 import com.example.cooking.data.CookingMethod
 import com.example.cooking.data.Cuisine
+import com.example.cooking.data.fetchMacros
 import kotlinx.coroutines.launch
 
 // one ingredient, all nutrition values are per 100 g
@@ -152,6 +155,9 @@ fun IngredientsPage(
 	var methodName by remember { mutableStateOf("") }
 	var methodFat by remember { mutableStateOf("") }
 
+	val context = LocalContext.current
+	var fetching by remember { mutableStateOf(false) } // true while the macros are being fetched
+
 	val listState = rememberLazyListState()
 	val scope = rememberCoroutineScope()
 
@@ -180,6 +186,25 @@ fun IngredientsPage(
 				item(key = "form") {
 					EditingSection(
 						form = form,
+						fetching = fetching,
+						onFetchMacros = {
+							scope.launch {
+								fetching = true
+								val macros = fetchMacros(form.name.trim())
+								fetching = false
+
+								if (macros == null) {
+									onMessage(context.getString(R.string.cant_fetch_macros))
+								} else {
+									// fill the macro fields, the user can still change them before saving
+									form.calories = formatNumber(macros.calories)
+									form.protein = formatNumber(macros.protein)
+									form.carbs = formatNumber(macros.carbs)
+									form.fat = formatNumber(macros.fat)
+									form.fibre = formatNumber(macros.fibre)
+								}
+							}
+						},
 						onSave = {
 							val saved = form.toIngredient()
 							onSaveIngredients(saved)
@@ -362,8 +387,8 @@ private fun CuisineRow(
 		Column {
 			Row(
 				modifier = Modifier.fillMaxWidth().height(56.dp)
-				.clickable { expanded = !expanded }
-				.padding(horizontal = 16.dp),
+					.clickable { expanded = !expanded }
+					.padding(horizontal = 16.dp),
 				verticalAlignment = Alignment.CenterVertically)
 			{
 				Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -553,6 +578,8 @@ private fun SearchField(
 @Composable
 fun EditingSection(
 	form: IngredientFormState,
+	fetching: Boolean,
+	onFetchMacros: () -> Unit,
 	onSave: () -> Unit,
 	onCancel: () -> Unit,
 	modifier: Modifier = Modifier
@@ -703,6 +730,16 @@ fun EditingSection(
 				onValueChange = { form.fibre = it },
 				modifier = Modifier.fillMaxWidth(0.5f)
 			)
+
+			// needs a name to look up
+			FilledTonalButton(
+				onClick = onFetchMacros,
+				enabled = form.name.isNotBlank() && !fetching,
+				modifier = Modifier.fillMaxWidth().height(48.dp),
+				shape = RoundedCornerShape(16.dp)
+			) {
+				Text(stringResource(if (fetching) R.string.fetching_macros else R.string.fetch_macros))
+			}
 		}
 
 		Row(

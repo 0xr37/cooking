@@ -5,6 +5,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.ColumnInfo
@@ -30,6 +31,16 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 	var searchText by mutableStateOf("")
 	var onlyFavourites by mutableStateOf(false)
 
+	// shake to cook setting, saved in the same prefs file as dark mode
+	private val prefs = application.getSharedPreferences("cooking_settings", 0)
+	var shakeToCook by mutableStateOf(prefs.getBoolean("shake_to_cook", true))
+		private set
+
+	fun changeShakeToCook(on: Boolean) {
+		shakeToCook = on
+		prefs.edit { putBoolean("shake_to_cook", on) }
+	}
+
 	val ingredients: StateFlow<List<Ingredients>> = dao.getIngredients().map { ingredients ->
 		ingredients.map {ingredient -> toIngredients(ingredient)}
 	}.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -40,12 +51,10 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 	val methods: StateFlow<List<CookingMethod>> = dao.getMethods()
 		.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-	var requiredIngredients by mutableStateOf<Set<String>>(emptySet())
-
-	var selectedCuisine by mutableStateOf<String?>(null)
-
 	var editingRecipeId by mutableStateOf<Int?>(null)
-	var editRequest by mutableStateOf<Int?>(null)
+
+	val topIngredients: StateFlow<List<TopIngredient>> = dao.getTopIngredients()
+		.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
 	// ============== ingredients ==============
 
@@ -340,4 +349,9 @@ data class LineRow(
 	@ColumnInfo(name = "fat_per_100g") val fatPer100g: Float,
 	@ColumnInfo(name = "fibre_per_100g") val fibrePer100g: Float,
 	@ColumnInfo(name = "cost_per_gram") val costPerGram: Float?
+)
+
+data class TopIngredient(
+	@ColumnInfo(name = "name") val name: String,
+	@ColumnInfo(name = "count") val count: Int
 )

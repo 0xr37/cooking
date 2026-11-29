@@ -115,6 +115,18 @@ interface CookingDao {
 
 	// misc
 
+	@Query(
+		"""
+		SELECT i.ingredient_name AS name, COUNT(DISTINCT ri.recipe_id) AS count
+		FROM recipe_ingredient ri
+		JOIN ingredient i ON i.ingredient_id = ri.ingredient_id
+		GROUP BY i.ingredient_id
+		ORDER BY count DESC
+		LIMIT 5
+		"""
+	)
+	fun getTopIngredients(): Flow<List<TopIngredient>>
+
 	@Query("UPDATE recipe SET is_favourite = :favourite WHERE recipe_id = :recipeId")
 	suspend fun setFavourite(recipeId: Int, favourite: Boolean)
 }

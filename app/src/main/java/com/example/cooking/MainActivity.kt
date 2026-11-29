@@ -1,10 +1,13 @@
 package com.example.cooking
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.excludeFromSystemGesture
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -14,6 +17,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,16 +43,45 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            CookingTheme {
-                CookingApp()
+            val prefs = getSharedPreferences("cooking_settings", 0)
+            val savedDark = if (prefs.contains("dark_mode")) {
+                prefs.getBoolean("dark_mode", false)
+            } else null
+            var darkMode by rememberSaveable(savedDark) { mutableStateOf(savedDark) }
+
+            // null means no choice yet, so follow the phone setting
+            val useDark = darkMode ?: isSystemInDarkTheme()
+
+            // status bar and navigation bar icons have to match the app theme, not the phone theme
+            DisposableEffect(useDark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { useDark },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        Color.argb(0xe6, 0xFF, 0xFF, 0xFF),
+                        Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+                    ) { useDark }
+                )
+                onDispose {}
+            }
+
+            CookingTheme(darkTheme = useDark) {
+                CookingApp(
+                    darkMode = darkMode,
+                    onDarkModeChange = {
+                        darkMode = it
+                        prefs.edit().putBoolean("dark_mode", it == true).apply()
+                    }
+                )
             }
         }
     }
 }
 
-@PreviewScreenSizes
 @Composable
-fun CookingApp() {
+fun CookingApp(
+    darkMode: Boolean? = null,
+    onDarkModeChange: (Boolean?) -> Unit
+) {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.HOME) }
 
     val viewModel: CookingViewModel = viewModel()
@@ -86,7 +119,13 @@ fun CookingApp() {
         ) { innerPadding ->
             when (currentDestination){
                 AppDestinations.HOME ->
-                    HomeScreen(modifier = Modifier.padding(innerPadding))
+                    HomeScreen(
+                        viewModel,
+                        darkMode,
+                        onDarkModeChange = onDarkModeChange,
+                        modifier = Modifier.padding(innerPadding)
+
+                    )
 
                 AppDestinations.CREATE ->
                     CreateScreen(viewModel, modifier = Modifier.padding(innerPadding))

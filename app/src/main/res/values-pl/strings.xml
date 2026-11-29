@@ -1,0 +1,133 @@
+<resources>
+    <string name="app_name">cooking</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Start</string>
+    <string name="nav_create">Dodaj</string>
+    <string name="nav_recipes">Przepisy</string>
+
+    <!-- Common words -->
+    <string name="name">Nazwa</string>
+    <string name="notes">Notatki</string>
+    <string name="save">Zapisz</string>
+    <string name="cancel">Anuluj</string>
+    <string name="edit">Edytuj</string>
+    <string name="delete">Usuń</string>
+    <string name="add">Dodaj</string>
+    <string name="new_item">Nowy</string>
+    <string name="search">Szukaj</string>
+    <string name="clear_search">Wyczyść wyszukiwanie</string>
+    <string name="expand">Rozwiń</string>
+    <string name="collapse">Zwiń</string>
+    <string name="minutes_short">%1$s min</string>
+
+    <!-- Macro labels -->
+    <string name="kcal">kcal</string>
+    <string name="calories">Kalorie</string>
+    <string name="protein">Białko</string>
+    <string name="carbs">Węglowodany</string>
+    <string name="fat">Tłuszcz</string>
+    <string name="fibre">Błonnik</string>
+    <string name="protein_g">Białko (g)</string>
+    <string name="carbs_g">Węglowodany (g)</string>
+    <string name="fat_g">Tłuszcz (g)</string>
+    <string name="fibre_g">Błonnik (g)</string>
+    <string name="macros">Makroskładniki</string>
+
+    <!-- Home screen -->
+    <string name="welcome">Witaj!</string>
+    <string name="welcome_name">Witaj, %1$s!</string>
+    <string name="set_name">Ustaw imię</string>
+    <string name="change_name">Zmień imię</string>
+    <string name="stat_recipes">Przepisy</string>
+    <string name="stat_avg_time">Średni czas</string>
+    <string name="stat_avg_price">Średnia cena</string>
+    <string name="top_ingredients">Najczęstsze składniki</string>
+    <string name="ingredient_used_in">%1$s, użyty w przepisach: %2$d</string>
+    <string name="dark_mode">Tryb ciemny</string>
+    <string name="shake_to_cook">Potrząśnij i gotuj</string>
+    <string name="shake_to_cook_hint">Potrząśnij telefonem w zakładce Przepisy, aby otworzyć losowy przepis</string>
+
+    <!-- Create screen -->
+    <string name="create_and_edit">Dodaj i edytuj:</string>
+    <string name="select_section">Wybierz sekcję</string>
+    <string name="tab_recipes">Przepisy</string>
+    <string name="tab_misc">Inne</string>
+    <string name="section_basic">Podstawy</string>
+    <string name="section_ingredients">Składniki</string>
+    <string name="section_steps">Kroki</string>
+    <string name="section_misc">Inne</string>
+    <string name="cuisine">Kuchnia</string>
+    <string name="method">Metoda</string>
+    <string name="cook_time_min">Czas gotowania (min)</string>
+    <string name="serves">Porcje</string>
+    <string name="price">Cena</string>
+    <string name="override_macros_hint">Wpisz własne makroskładniki lub zostaw puste, aby użyć powyższych</string>
+    <string name="save_recipe">Zapisz przepis</string>
+    <string name="amount">Ilość</string>
+    <string name="unit">Jednostka</string>
+    <string name="remove_item">Usuń %1$s</string>
+    <string name="new_step">Nowy krok</string>
+    <string name="step_placeholder">Dodaj mleko...</string>
+    <string name="add_step">Dodaj krok</string>
+    <string name="move_step">Przesuń krok</string>
+    <string name="edit_step">Edytuj krok %1$d</string>
+    <string name="remove_step">Usuń krok %1$d</string>
+
+    <!-- Misc tab: ingredients, cuisines and cooking methods -->
+    <string name="search_ingredients">Szukaj składników</string>
+    <string name="no_ingredients_found">Nie znaleziono składników</string>
+    <string name="cuisines">Kuchnie</string>
+    <string name="cooking_methods">Metody gotowania</string>
+    <string name="toggle_add_edit">Pokaż lub ukryj formularz</string>
+    <string name="edit_row">Edytuj wiersz</string>
+    <string name="delete_row">Usuń wiersz</string>
+    <string name="edit_item">Edytuj: %1$s</string>
+    <string name="edit_cooking_method">Edytuj metodę gotowania</string>
+    <string name="fat_added_per_100g">Dodany tłuszcz na 100 g</string>
+    <string name="notes_placeholder">Szukaj tłuszczu między mięsem</string>
+    <string name="pack_price">Cena opakowania</string>
+    <string name="pack_weight_g">Waga opakowania (g)</string>
+    <string name="cost_per_gram">Cena za gram: %1$s</string>
+    <string name="shops">Sklepy</string>
+    <string name="shop">Sklep</string>
+    <string name="per_100g">Na 100 g</string>
+    <string name="macros_per_100g">Makroskładniki na 100 g</string>
+    <string name="pack">Opakowanie</string>
+    <string name="pack_value">%1$s za %2$s g</string>
+    <string name="cost_per_100g">Cena za 100 g</string>
+    <string name="save_ingredient">Zapisz składnik</string>
+    <string name="save_changes">Zapisz zmiany</string>
+    <string name="fetch_macros">Pobierz makroskładniki</string>
+    <string name="fetching_macros">Pobieranie…</string>
+    <string name="cant_fetch_macros">Nie można pobrać danych</string>
+
+    <!-- Recipes screen -->
+    <string name="search_recipes">Szukaj przepisów</string>
+    <string name="favourites">Ulubione</string>
+    <string name="favourite">Ulubiony</string>
+    <string name="no_recipes_yet">Brak przepisów, dodaj pierwszy w zakładce Dodaj</string>
+    <string name="no_recipes_match">Żaden przepis nie pasuje do wyszukiwania</string>
+    <string name="back_to_recipes">Wróć do przepisów</string>
+    <string name="edit_recipe">Edytuj przepis</string>
+    <string name="add_to_favourites">Dodaj do ulubionych</string>
+    <string name="remove_from_favourites">Usuń z ulubionych</string>
+    <string name="section_info">Informacje</string>
+    <string name="no_ingredients_added">Brak dodanych składników</string>
+    <string name="cook_time">Czas gotowania</string>
+    <string name="delete_recipe">Usuń przepis</string>
+    <string name="delete_recipe_question">Usunąć %1$s?</string>
+
+    <!-- Snackbar messages -->
+    <string name="cuisine_saved">Kuchnia zapisana</string>
+    <string name="cuisine_added">Kuchnia dodana</string>
+    <string name="cuisine_exists">Ta kuchnia już jest na liście</string>
+    <string name="cuisine_deleted">Kuchnia usunięta</string>
+    <string name="method_saved">Metoda zapisana</string>
+    <string name="cooking_method_saved">Metoda gotowania zapisana</string>
+    <string name="method_exists">Ta metoda już jest na liście</string>
+    <string name="cooking_method_deleted">Metoda gotowania usunięta</string>
+    <string name="ingredient_exists">%1$s już jest na liście składników</string>
+    <string name="recipe_saved">Przepis zapisany</string>
+    <string name="recipe_deleted">Przepis usunięty</string>
+</resources>

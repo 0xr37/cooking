@@ -1,3 +1,133 @@
 <resources>
     <string name="app_name">cooking</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_recipes">Recipes</string>
+
+    <!-- Common words -->
+    <string name="name">Name</string>
+    <string name="notes">Notes</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="add">Add</string>
+    <string name="new_item">New</string>
+    <string name="search">Search</string>
+    <string name="clear_search">Clear search</string>
+    <string name="expand">Expand</string>
+    <string name="collapse">Collapse</string>
+    <string name="minutes_short">%1$s min</string>
+
+    <!-- Macro labels -->
+    <string name="kcal">kcal</string>
+    <string name="calories">Calories</string>
+    <string name="protein">Protein</string>
+    <string name="carbs">Carbs</string>
+    <string name="fat">Fat</string>
+    <string name="fibre">Fibre</string>
+    <string name="protein_g">Protein (g)</string>
+    <string name="carbs_g">Carbs (g)</string>
+    <string name="fat_g">Fat (g)</string>
+    <string name="fibre_g">Fibre (g)</string>
+    <string name="macros">Macros</string>
+
+    <!-- Home screen -->
+    <string name="welcome">Welcome!</string>
+    <string name="welcome_name">Welcome, %1$s!</string>
+    <string name="set_name">Set name</string>
+    <string name="change_name">Change name</string>
+    <string name="stat_recipes">Recipes</string>
+    <string name="stat_avg_time">Avg. time</string>
+    <string name="stat_avg_price">Avg. price</string>
+    <string name="top_ingredients">Top ingredients</string>
+    <string name="ingredient_used_in">%1$s, used in %2$d recipes</string>
+    <string name="dark_mode">Dark mode</string>
+    <string name="shake_to_cook">Shake to cook</string>
+    <string name="shake_to_cook_hint">Shake your phone on the Recipes tab to open a random recipe</string>
+
+    <!-- Create screen -->
+    <string name="create_and_edit">Create &amp; Edit:</string>
+    <string name="select_section">Select section</string>
+    <string name="tab_recipes">Recipes</string>
+    <string name="tab_misc">Misc</string>
+    <string name="section_basic">Basic</string>
+    <string name="section_ingredients">Ingredients</string>
+    <string name="section_steps">Steps</string>
+    <string name="section_misc">Misc</string>
+    <string name="cuisine">Cuisine</string>
+    <string name="method">Method</string>
+    <string name="cook_time_min">Cook time (min)</string>
+    <string name="serves">Serves</string>
+    <string name="price">Price</string>
+    <string name="override_macros_hint">Override macros, leave empty to use the ones above</string>
+    <string name="save_recipe">Save recipe</string>
+    <string name="amount">Amount</string>
+    <string name="unit">Unit</string>
+    <string name="remove_item">Remove %1$s</string>
+    <string name="new_step">New step</string>
+    <string name="step_placeholder">Add milk...</string>
+    <string name="add_step">Add step</string>
+    <string name="move_step">Move step</string>
+    <string name="edit_step">Edit step %1$d</string>
+    <string name="remove_step">Remove step %1$d</string>
+
+    <!-- Misc tab: ingredients, cuisines and cooking methods -->
+    <string name="search_ingredients">Search ingredients</string>
+    <string name="no_ingredients_found">No ingredients found</string>
+    <string name="cuisines">Cuisines</string>
+    <string name="cooking_methods">Cooking methods</string>
+    <string name="toggle_add_edit">Toggle add/edit</string>
+    <string name="edit_row">Edit row</string>
+    <string name="delete_row">Delete row</string>
+    <string name="edit_item">Edit %1$s</string>
+    <string name="edit_cooking_method">Edit cooking method</string>
+    <string name="fat_added_per_100g">Fat added per 100 g</string>
+    <string name="notes_placeholder">Look for marbling</string>
+    <string name="pack_price">Pack price</string>
+    <string name="pack_weight_g">Pack weight (g)</string>
+    <string name="cost_per_gram">Cost per gram: %1$s</string>
+    <string name="shops">Shops</string>
+    <string name="shop">Shop</string>
+    <string name="per_100g">Per 100 g</string>
+    <string name="macros_per_100g">Macros per 100 g</string>
+    <string name="pack">Pack</string>
+    <string name="pack_value">%1$s for %2$s g</string>
+    <string name="cost_per_100g">Cost per 100 g</string>
+    <string name="save_ingredient">Save ingredient</string>
+    <string name="save_changes">Save changes</string>
+    <string name="fetch_macros">Fetch macros</string>
+    <string name="fetching_macros">Fetching…</string>
+    <string name="cant_fetch_macros">Can\'t fetch macro data</string>
+
+    <!-- Recipes screen -->
+    <string name="search_recipes">Search recipes</string>
+    <string name="favourites">Favourites</string>
+    <string name="favourite">Favourite</string>
+    <string name="no_recipes_yet">No recipes yet, add one on the Create tab</string>
+    <string name="no_recipes_match">No recipes match your search</string>
+    <string name="back_to_recipes">Back to recipes</string>
+    <string name="edit_recipe">Edit recipe</string>
+    <string name="add_to_favourites">Add to favourites</string>
+    <string name="remove_from_favourites">Remove from favourites</string>
+    <string name="section_info">Info</string>
+    <string name="no_ingredients_added">No ingredients added</string>
+    <string name="cook_time">Cook time</string>
+    <string name="delete_recipe">Delete recipe</string>
+    <string name="delete_recipe_question">Delete %1$s?</string>
+
+    <!-- Snackbar messages -->
+    <string name="cuisine_saved">Cuisine saved</string>
+    <string name="cuisine_added">Cuisine added</string>
+    <string name="cuisine_exists">Cuisine is already in cuisines</string>
+    <string name="cuisine_deleted">Cuisine deleted</string>
+    <string name="method_saved">Method saved</string>
+    <string name="cooking_method_saved">Cooking method saved</string>
+    <string name="method_exists">Method is already in cooking methods</string>
+    <string name="cooking_method_deleted">Cooking method deleted</string>
+    <string name="ingredient_exists">%1$s is already in the ingredients</string>
+    <string name="recipe_saved">Recipe saved</string>
+    <string name="recipe_deleted">Recipe deleted</string>
 </resources>
