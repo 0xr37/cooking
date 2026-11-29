@@ -31,6 +31,24 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 	var searchText by mutableStateOf("")
 	var onlyFavourites by mutableStateOf(false)
 
+	// recipe search filters
+	var requiredIngredients by mutableStateOf<Set<String>>(emptySet())
+	var selectedCuisine by mutableStateOf<String?>(null)
+	var selectedMethod by mutableStateOf<String?>(null)
+
+	// recent search queries
+	var lastSearches by mutableStateOf<List<String>>(emptyList())
+		private set
+
+	fun rememberSearch() {
+		val query = searchText.trim()
+		if (query.isBlank()) return
+
+		lastSearches = (listOf(query) + lastSearches.filterNot {
+			it.equals(query, ignoreCase = true)
+		}).take(4)
+	}
+
 	// shake to cook setting, saved in the same prefs file as dark mode
 	private val prefs = application.getSharedPreferences("cooking_settings", 0)
 	var shakeToCook by mutableStateOf(prefs.getBoolean("shake_to_cook", true))
