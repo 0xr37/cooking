@@ -40,6 +40,12 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 	val methods: StateFlow<List<CookingMethod>> = dao.getMethods()
 		.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+	var requiredIngredients by mutableStateOf<Set<String>>(emptySet())
+
+	var selectedCuisine by mutableStateOf<String?>(null)
+
+	var editingRecipeId by mutableStateOf<Int?>(null)
+
 	// ============== ingredients ==============
 
 	fun addIngredientByName(name: String){
@@ -252,12 +258,18 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 			}
 		}.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+
+
 	fun showMessage(text: String){
 		message = text
 	}
 
 	fun messageShown(){
 		message = null
+	}
+
+	fun startEditing(recipeId: Int) {
+		editingRecipeId = recipeId
 	}
 
 	// one row for each ingredient, an ingredient listed twice is added together in grams

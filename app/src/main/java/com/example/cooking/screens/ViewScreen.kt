@@ -1,5 +1,7 @@
 package com.example.cooking.screens
 
+import android.graphics.Paint
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,9 +16,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,14 +33,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.cooking.R
 import com.example.cooking.data.CookingViewModel
+import com.example.cooking.data.Macros
 import com.example.cooking.data.RecipeDetails
+import com.example.cooking.data.roundNumber
 
 @Composable
 fun ViewScreen(
@@ -44,18 +52,170 @@ fun ViewScreen(
 	modifier: Modifier = Modifier
 ){
 	val recipes by viewModel.recipes.collectAsState()
+	var openId by rememberSaveable { mutableStateOf<Int?>(null) }
 
 	// lives here and not in the list, so the scroll position is kept while a recipe is open
 	val listState = rememberLazyListState()
 
-	RecipesList(
-		viewModel = viewModel,
-		recipes = recipes,
-		listState = listState,
-		onOpen = {},
-		modifier = modifier
-	)
+	val openRecipe = recipes.firstOrNull {it.recipe.recipeId == openId}
+	if (openRecipe != null){
+		RecipePage(
+			openRecipe,
+			onBack = {openId = null},
+			onEdit = {},
+			modifier
+		)
+	} else{
+		RecipesList(
+			viewModel = viewModel,
+			recipes = recipes,
+			listState = listState,
+			onOpen = {openId = it},
+			modifier = modifier
+		)
+	}
 
+}
+
+@Composable
+private fun RecipePage(
+	recipe: RecipeDetails,
+	onBack: () -> Unit,
+	onEdit: () -> Unit,
+	modifier: Modifier = Modifier
+) {
+	val info = recipe.recipe
+	val macros = recipe.calculated
+
+	Column(modifier = modifier.fillMaxSize()){
+		Row(
+			modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp),
+			verticalAlignment = Alignment.CenterVertically
+		) {
+			IconButton(onClick = onBack) {
+				Icon(
+					painterResource(R.drawable.down_arrow),
+					contentDescription = "Back to recipes",
+					modifier = Modifier.size(30.dp).rotate(90f)
+				)
+			}
+			Text(
+				info.recipeName,
+				style = MaterialTheme.typography.headlineSmall,
+				modifier = Modifier.weight(1f)
+			)
+			IconButton(onClick = onEdit) {
+				Icon(
+					painterResource(R.drawable.edit),
+					contentDescription = "Edit recipe"
+				)
+			}
+		}
+
+		Column(
+			modifier = Modifier.fillMaxSize()
+				.verticalScroll(rememberScrollState())
+				.padding(horizontal = 20.dp, vertical = 16.dp),
+			verticalArrangement = Arrangement.spacedBy(20.dp)
+		) {
+			SectionCard("Info") {
+				recipe.cuisine?.let { // only execute if cuisine is non-null
+					InfoRow("Cuisine", it)
+				}
+				recipe.method?.let {
+					InfoRow("Method", it)
+				}
+
+				if (info.cookTimeMinutes > 0){
+					InfoRow("Cook time", "${info.cookTimeMinutes} min")
+				}
+
+				InfoRow("Serves", "${info.servings}")
+				InfoRow("Price", roundNumber(recipe.price))
+			}
+
+			SectionCard("Ingredients"){
+				if (recipe.lines.isEmpty()){
+					Text("No ingredients added", color = MaterialTheme.colorScheme.onSurfaceVariant)
+				} else{
+					recipe.lines.forEach { line ->
+						Row(
+							modifier = Modifier.fillMaxWidth(),
+							verticalAlignment = Alignment.CenterVertically
+						) {
+							Text(
+								line.name,
+								modifier = Modifier.weight(1f)
+							)
+							Text(
+								"${roundNumber(line.quantity)} ${line.unit}",
+								color = MaterialTheme.colorScheme.onSurfaceVariant
+							)
+						}
+					}
+				}
+			}
+
+			SectionCard("Macros") {
+				Row(
+					modifier = Modifier.fillMaxWidth(),
+					horizontalArrangement = Arrangement.spacedBy(8.dp)
+				) {
+					MacroTile(
+						"kcal",
+						roundNumber(info.overrideCalories ?: macros.calories),
+						Modifier.weight(1f)
+					)
+					MacroTile(
+						"Protein",
+						roundNumber(info.overrideProtein ?: macros.protein),
+						Modifier.weight(1f)
+					)
+					MacroTile(
+						"Carbs",
+						roundNumber(info.overrideCarbs ?: macros.carbs),
+						Modifier.weight(1f)
+					)
+					MacroTile(
+						"Fat",
+						roundNumber(info.overrideCalories ?: macros.fat),
+						Modifier.weight(1f)
+					)
+					MacroTile(
+						"Fibre",
+						roundNumber(info.overrideFibre ?: macros.fibre),
+						Modifier.weight(1f)
+					)
+				}
+			}
+
+			if (recipe.steps.isNotEmpty()){
+				SectionCard("Steps") {
+					recipe.steps.forEachIndexed { index, text ->
+						Row(
+							modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+							horizontalArrangement = Arrangement.spacedBy(10.dp)
+						) {
+							Surface(
+								shape = RoundedCornerShape(20.dp),
+								color = MaterialTheme.colorScheme.primaryContainer
+							) {
+								Text("${index + 1}", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+							}
+							Text(text, modifier = Modifier.weight(1f))
+						}
+					}
+				}
+			}
+
+			if (!info.notes.isNullOrBlank()){
+				SectionCard("Notes") {
+					Text(info.notes)
+				}
+			}
+		}
+
+	}
 }
 
 // ---------- the list ----------
@@ -77,19 +237,15 @@ private fun RecipesList(
 			modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
 			verticalArrangement = Arrangement.spacedBy(8.dp)
 		) {
-			Row(
-				verticalAlignment = Alignment.CenterVertically,
-				horizontalArrangement = Arrangement.spacedBy(4.dp)
-			) {
-				RecipeSearchField(
-					value = viewModel.searchText,
-					onValueChange = { viewModel.searchText = it },
-					onClear = {
-						viewModel.searchText = ""
-					},
-					modifier = Modifier.weight(1f)
-				)
-			}
+			RecipeSearchField(
+				value = viewModel.searchText,
+				onValueChange = { viewModel.searchText = it },
+				onClear = {
+					viewModel.searchText = ""
+				},
+				modifier = Modifier.fillMaxWidth()
+			)
+
 
 			// pills for fast searching
 			LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
