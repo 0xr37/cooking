@@ -35,6 +35,8 @@ data class Ingredient(
 	@PrimaryKey(autoGenerate = true)
 	@ColumnInfo(name = "ingredient_id") val ingredientId: Int = 0,
 	@ColumnInfo(name = "ingredient_name", collate = ColumnInfo.NOCASE) val ingredientName: String,
+	@ColumnInfo(name = "pack_price") val packPrice: Float? = null,
+	@ColumnInfo(name = "pack_grams") val packGrams: Float? = null,
 	val notes: String? = null,
 	@ColumnInfo(name = "calories_per_100g") val caloriesPer100g: Float = 0f,
 	@ColumnInfo(name = "protein_per_100g") val proteinPer100g: Float = 0f,
@@ -62,7 +64,7 @@ data class Ingredient(
 		)
 	]
 )
-data class Recipes(
+data class Recipe(
 	@PrimaryKey(autoGenerate = true)
 	@ColumnInfo(name = "recipe_id") val recipeId: Int = 0,
 	@ColumnInfo(name = "recipe_name") val recipeName: String,
@@ -127,7 +129,7 @@ data class RecipeIngredient(
 	val grams: Float
 )
 
-// which shops sell an ingredient and what a pack costs there (prices differ between shops)
+// which shops sell an ingredient
 @Entity(
 	tableName = "ingredient_shop",
 	primaryKeys = ["ingredient_id", "shop_id"],
@@ -149,6 +151,4 @@ data class RecipeIngredient(
 data class IngredientShop(
 	@ColumnInfo(name = "ingredient_id") val ingredientId: Int,
 	@ColumnInfo(name = "shop_id") val shopId: Int,
-	@ColumnInfo(name = "pack_price") val packPrice: Float? = null,
-	@ColumnInfo(name = "pack_grams") val packGrams: Float? = null
 )

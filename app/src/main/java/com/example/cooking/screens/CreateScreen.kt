@@ -67,6 +67,9 @@ import kotlin.collections.getValue
 import kotlin.math.abs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cooking.data.CookingViewModel
 import com.example.cooking.data.IngredientItem
 import com.example.cooking.data.LineNumbers
 import com.example.cooking.data.Macros
@@ -92,7 +95,7 @@ enum class IngredientUnit(val symbol: String){
 }
 
 @Composable
-fun CreateScreen(modifier: Modifier = Modifier){
+fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
 
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
     val options = listOf("Recipes", "Ingredients")
@@ -121,46 +124,9 @@ fun CreateScreen(modifier: Modifier = Modifier){
     var ownFibre by rememberSaveable { mutableStateOf("") }
     val recipes = remember { mutableStateListOf<Recipe>() }
 
-    // replace this with the database later
-    val allIngredients = remember {
-        mutableStateListOf(
-            Ingredients(
-                id = 1,
-                name = "Flour",
-                packPrice = 1.5f,
-                packGrams = 1000f,
-                notes = "test",
-                caloriesPer100g = 100f,
-                proteinPer100g = 10f,
-                carbsPer100g = 20f,
-                fatPer100g = 1f,
-                fibrePer100g = 3f,
-                shops = listOf("Tesco", "Lidl")
-            ),
-            Ingredients(
-                id = 2,
-                name = "Milk",
-                packPrice = 1f,
-                packGrams = 1000f,
-                caloriesPer100g = 20f,
-                proteinPer100g = 50f,
-                carbsPer100g = 0.5f,
-                fatPer100g = 1f,
-                fibrePer100g = 0f,
-                shops = listOf("Tesco")
-            ),
-            Ingredients(
-                id = 3,
-                name = "Eggs",
-                notes = "Keep in the fridge",
-                caloriesPer100g = 20f,
-                proteinPer100g = 30f,
-                carbsPer100g = 40f,
-                fatPer100g = 10f,
-                fibrePer100g = 0f
-            )
-        )
-    }
+
+    val allIngredients by viewModel.ingredients.collectAsState()
+    val methods by viewModel.methods.collectAsState()
 
     //
     val numbers = lineNumbers(ingredients, allIngredients) // macros of each ingredient added
@@ -239,7 +205,13 @@ fun CreateScreen(modifier: Modifier = Modifier){
         }
 
         if (selectedIndex == 1){
-            IngredientsPage(allIngredients)
+            IngredientsPage(
+                ingredients = allIngredients,
+                onSaveIngredients = {viewModel.saveIngredient(it)},
+                onDeleteIngredient = {viewModel.deleteIngredient(it)},
+                onMessage = {viewModel.showMessage(it)}
+            )
+
             return@Column
         }
 
@@ -307,7 +279,8 @@ fun CreateScreen(modifier: Modifier = Modifier){
         SectionCard(title = "Ingredients") {
             IngredientsEditor(
                 ingredients = ingredients,
-                allIngredients = allIngredients
+                allIngredients = allIngredients,
+                onNewIngredient = { viewModel.addIngredientByName(it)}
             )
         }
 
@@ -518,7 +491,8 @@ fun NumberField(
 @Composable
 fun IngredientsEditor(
     ingredients: MutableList<IngredientItem>,
-    allIngredients: MutableList<Ingredients>,
+    allIngredients: List<Ingredients>,
+    onNewIngredient: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var ingrName by remember { mutableStateOf("") }
@@ -562,7 +536,7 @@ fun IngredientsEditor(
 
                 // a name that is not in the ingredients tab yet gets added there too
                 if (existing == null) {
-                    allIngredients.add(Ingredients(id = allIngredients.nextId(), name = typedName))
+                    onNewIngredient(typedName)
                 }
 
                 // if it already existed, use its spelling

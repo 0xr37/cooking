@@ -13,21 +13,21 @@ data class StepItem(
 	var text: String
 )
 
-data class Recipe(
-	val recipeId: Int = 0,
-	val recipeName: String,
-	val cuisineId: Int? = null,
-	val methodId: Int? = null,
-	val cookTimeMinutes: Int = 0,
-	val servings: Int = 1,
-	val notes: String? = null,
-	val isFavourite: Boolean = false,
-	val overrideCalories: Float? = null,
-	val overrideProtein: Float? = null,
-	val overrideCarbs: Float? = null,
-	val overrideFat: Float? = null,
-	val overrideFibre: Float? = null
-)
+//data class Recipe(
+//	val recipeId: Int = 0,
+//	val recipeName: String,
+//	val cuisineId: Int? = null,
+//	val methodId: Int? = null,
+//	val cookTimeMinutes: Int = 0,
+//	val servings: Int = 1,
+//	val notes: String? = null,
+//	val isFavourite: Boolean = false,
+//	val overrideCalories: Float? = null,
+//	val overrideProtein: Float? = null,
+//	val overrideCarbs: Float? = null,
+//	val overrideFat: Float? = null,
+//	val overrideFibre: Float? = null
+//)
 
 // info about recipe
 data class LineNumbers(

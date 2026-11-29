@@ -128,7 +128,10 @@ class IngredientFormState {
 
 @Composable
 fun IngredientsPage(
-	ingredients: MutableList<Ingredients>, // shared with the recipes tab
+	ingredients: List<Ingredients>, // shared with the recipes tab
+	onSaveIngredients: (Ingredients) -> Unit,
+	onDeleteIngredient: (Ingredients) -> Unit,
+	onMessage: (String) -> Unit,
 	modifier: Modifier = Modifier
 ) {
 	var showForm by remember { mutableStateOf(false) }
@@ -158,12 +161,9 @@ fun IngredientsPage(
 						form = form,
 						onSave = {
 							val saved = form.toIngredient()
+							onSaveIngredients(saved)
 							if (form.editingId == null) {
-								ingredients.add(saved.copy(id = ingredients.nextId()))
-							} else {
-								val index = ingredients.indexOfFirst { it.id == saved.id }
-								if (index != -1) ingredients[index] = saved
-								showForm = false // finished editing, hide the form
+								showForm = false
 							}
 							form.clear()
 						},
@@ -205,7 +205,7 @@ fun IngredientsPage(
 						scope.launch { listState.animateScrollToItem(0) } // go up to the form
 					},
 					onDelete = {
-						ingredients.removeAll { it.id == ingredient.id }
+						onDeleteIngredient(ingredient)
 						if (form.editingId == ingredient.id) {
 							form.clear()
 						}

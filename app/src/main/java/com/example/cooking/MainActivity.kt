@@ -9,11 +9,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -22,6 +26,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cooking.data.CookingViewModel
 import com.example.cooking.ui.theme.CookingTheme
 
 import com.example.cooking.screens.HomeScreen
@@ -45,6 +51,18 @@ class MainActivity : ComponentActivity() {
 fun CookingApp() {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.HOME) }
 
+    val viewModel: CookingViewModel = viewModel()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(viewModel.message) {
+        val text = viewModel.message
+
+        if (text != null) {
+            snackbarHostState.showSnackbar(text)
+            viewModel.messageShown() // clear message in case of recomposition
+        }
+    }
+
     NavigationSuiteScaffold(
         navigationSuiteItems = {
             AppDestinations.entries.forEach {
@@ -62,13 +80,16 @@ fun CookingApp() {
             }
         }
     ) {
-        Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            snackbarHost = { SnackbarHost(snackbarHostState)}
+        ) { innerPadding ->
             when (currentDestination){
                 AppDestinations.HOME ->
                     HomeScreen(modifier = Modifier.padding(innerPadding))
 
                 AppDestinations.CREATE ->
-                    CreateScreen(modifier = Modifier.padding(innerPadding))
+                    CreateScreen(viewModel, modifier = Modifier.padding(innerPadding))
 
                 AppDestinations.VIEW ->
                     ViewScreen(modifier = Modifier.padding(innerPadding))
