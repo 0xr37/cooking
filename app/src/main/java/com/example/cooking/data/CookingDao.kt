@@ -66,6 +66,9 @@ interface CookingDao {
 	@Update
 	suspend fun updateRecipe(recipe: Recipe)
 
+	@Query("DELETE FROM recipe WHERE recipe_id = :recipeId")
+	suspend fun deleteRecipe(recipeId: Int)
+
 	@Query(
 		"""
 		SELECT recipe.*, cuisine.cuisine_name, cooking_method.method_name, cooking_method.fat_added_per_100g
@@ -81,7 +84,8 @@ interface CookingDao {
 		"""
         SELECT ri.recipe_id, ri.ingredient_id, i.ingredient_name, ri.quantity, ri.unit, ri.grams,
 				i.calories_per_100g, i.protein_per_100g, i.carbs_per_100g, i.fat_per_100g, i.fibre_per_100g,
-				i.pack_grams, i.pack_price
+				CASE WHEN i.pack_price IS NOT NULL AND i.pack_grams > 0
+					THEN i.pack_price / i.pack_grams END AS cost_per_gram
 		FROM recipe_ingredient ri
 		JOIN ingredient i ON i.ingredient_id = ri.ingredient_id
 		ORDER BY ri.rowid
@@ -108,4 +112,9 @@ interface CookingDao {
 
 	@Query("SELECT * FROM cooking_method ORDER BY method_id")
 	fun getMethods(): Flow<List<CookingMethod>>
+
+	// misc
+
+	@Query("UPDATE recipe SET is_favourite = :favourite WHERE recipe_id = :recipeId")
+	suspend fun setFavourite(recipeId: Int, favourite: Boolean)
 }

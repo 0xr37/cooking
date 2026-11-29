@@ -1,8 +1,10 @@
 package com.example.cooking.screens
 
+import android.app.AlertDialog
 import android.graphics.Paint
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,6 +23,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,6 +55,7 @@ import com.example.cooking.data.roundNumber
 @Composable
 fun ViewScreen(
 	viewModel: CookingViewModel,
+	onEdit: () -> Unit,
 	modifier: Modifier = Modifier
 ){
 	val recipes by viewModel.recipes.collectAsState()
@@ -62,8 +69,17 @@ fun ViewScreen(
 		RecipePage(
 			openRecipe,
 			onBack = {openId = null},
-			onEdit = {},
-			modifier
+			onEdit = {
+				viewModel.startEditing(openRecipe.recipe.recipeId)
+				onEdit()
+			},
+			onFavourite = {
+				viewModel.toggleFavourite(openRecipe.recipe)
+			},
+			onDelete = {
+				viewModel.deleteRecipe(openRecipe.recipe.recipeId)
+			},
+			modifier = modifier
 		)
 	} else{
 		RecipesList(
@@ -82,10 +98,15 @@ private fun RecipePage(
 	recipe: RecipeDetails,
 	onBack: () -> Unit,
 	onEdit: () -> Unit,
+	onFavourite: () -> Unit,
+	onDelete: () -> Unit,
 	modifier: Modifier = Modifier
 ) {
 	val info = recipe.recipe
 	val macros = recipe.calculated
+
+	var menuOpen by remember { mutableStateOf(false) }
+	var showDelete by remember { mutableStateOf(false) }
 
 	Column(modifier = modifier.fillMaxSize()){
 		Row(
@@ -104,11 +125,43 @@ private fun RecipePage(
 				style = MaterialTheme.typography.headlineSmall,
 				modifier = Modifier.weight(1f)
 			)
-			IconButton(onClick = onEdit) {
-				Icon(
-					painterResource(R.drawable.edit),
-					contentDescription = "Edit recipe"
-				)
+
+			Box{
+				IconButton(onClick = {menuOpen = true}) {
+					Icon(
+						painterResource(R.drawable.edit),
+						contentDescription = "Edit recipe"
+					)
+				}
+
+				DropdownMenu(
+					expanded = menuOpen,
+					onDismissRequest = {menuOpen = false}
+				) {
+					DropdownMenuItem(
+						text = {Text(if (info.isFavourite) "Remove from favourites" else "Add to favourites")},
+						onClick = {
+							menuOpen = false
+							onFavourite()
+						}
+					)
+
+					DropdownMenuItem(
+						text = {Text("Edit")},
+						onClick = {
+							menuOpen = false
+							onEdit()
+						}
+					)
+
+					DropdownMenuItem(
+						text = {Text("Delete")},
+						onClick = {
+							menuOpen = false
+							showDelete = true
+						}
+					)
+				}
 			}
 		}
 
@@ -178,7 +231,7 @@ private fun RecipePage(
 					)
 					MacroTile(
 						"Fat",
-						roundNumber(info.overrideCalories ?: macros.fat),
+						roundNumber(info.overrideFat ?: macros.fat),
 						Modifier.weight(1f)
 					)
 					MacroTile(
@@ -215,6 +268,33 @@ private fun RecipePage(
 			}
 		}
 
+	}
+
+	if (showDelete){
+		AlertDialog(
+			title = {Text("Delete recipe")},
+			text = {Text("Delete ${info.recipeName}?")},
+			confirmButton = {
+				TextButton(
+					onClick = {
+						showDelete = false
+						onDelete()
+					}
+				) {
+					Text("Delete")
+				}
+			},
+			dismissButton = {
+				TextButton(
+					onClick = {
+						showDelete = false
+					}
+				) {
+					Text("Cancel")
+				}
+			},
+			onDismissRequest = { showDelete = false}
+		)
 	}
 }
 
@@ -322,7 +402,16 @@ private fun ListRow(recipe: RecipeDetails) {
 			maxLines = 1,
 			modifier = Modifier.weight(1f)
 		)
-		Icon(painterResource(R.drawable.down_arrow), contentDescription = null, modifier = Modifier.size(40.dp))
+
+		if (recipe.recipe.isFavourite) {
+			Icon(
+				painterResource(R.drawable.ic_favorite),
+				contentDescription = "Favourite",
+				tint = MaterialTheme.colorScheme.primary,
+				modifier = Modifier.padding(end = 8.dp).size(20.dp)
+			)
+		}
+		Icon(painterResource(R.drawable.down_arrow), contentDescription = null, modifier = Modifier.size(24.dp))
 	}
 }
 

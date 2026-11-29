@@ -92,7 +92,10 @@ fun CookingApp() {
                     CreateScreen(viewModel, modifier = Modifier.padding(innerPadding))
 
                 AppDestinations.VIEW ->
-                    ViewScreen(viewModel, modifier = Modifier.padding(innerPadding))
+                    ViewScreen(
+                        viewModel,
+                        onEdit = {currentDestination = AppDestinations.CREATE},
+                        modifier = Modifier.padding(innerPadding))
             }
         }
     }

@@ -67,6 +67,7 @@ import kotlin.collections.getValue
 import kotlin.math.abs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cooking.data.CookingMethod
@@ -82,6 +83,7 @@ import com.example.cooking.data.roundNumber
 import com.example.cooking.data.toNumber
 import kotlin.math.roundToInt
 import com.example.cooking.data.calculateMacros
+import com.example.cooking.data.calculatePrice
 
 enum class IngredientUnit(val symbol: String){
     G("g"),
@@ -120,7 +122,7 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
     var ownCarbs by rememberSaveable { mutableStateOf("") }
     var ownFat by rememberSaveable { mutableStateOf("") }
     var ownFibre by rememberSaveable { mutableStateOf("") }
-    val recipes = remember { mutableStateListOf<Recipe>() }
+    val recipes by viewModel.recipes.collectAsState()
 
 
     val allIngredients by viewModel.ingredients.collectAsState()
@@ -133,9 +135,41 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
     // id of the recipe being edited
     var editingId by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    //
     val numbers = lineNumbers(ingredients, allIngredients) // macros of each ingredient added
     val calculated = calculateMacros(numbers, 0.0f) // calculated macros for recipe proportional to weight of each ingredient
+
+    LaunchedEffect(viewModel.editingRecipeId){
+        val id = viewModel.editingRecipeId ?: return@LaunchedEffect
+        val recipe = recipes.firstOrNull {it.recipe.recipeId == id} ?: return@LaunchedEffect
+
+        editingId = id
+        selectedIndex = 0
+        name = recipe.recipe.recipeName
+        cuisineOption = recipe.cuisine ?: ""
+        methodOption = recipe.method ?: methodOptions.firstOrNull() ?: ""
+        cookTime = recipe.recipe.cookTimeMinutes.takeIf { it > 0 }?.toString() ?: ""
+        servesAmnt = recipe.recipe.servings.toString()
+        notes = recipe.recipe.notes ?: ""
+        ownCalories = recipe.recipe.overrideCalories?.let { roundNumber(it) } ?: ""
+        ownProtein = recipe.recipe.overrideProtein?.let { roundNumber(it) } ?: ""
+        ownCarbs = recipe.recipe.overrideCarbs?.let { roundNumber(it) } ?: ""
+        ownFat = recipe.recipe.overrideFat?.let { roundNumber(it) } ?: ""
+        ownFibre = recipe.recipe.overrideFibre?.let { roundNumber(it) } ?: ""
+
+        ingredients.clear()
+        ingredients.addAll(recipe.lines.map { line ->
+            // the unit is saved as its symbol, so find the matching unit again
+            val unit = IngredientUnit.entries.firstOrNull { it.symbol == line.unit } ?: IngredientUnit.G
+            IngredientItem(line.name, roundNumber(line.quantity), unit)
+        })
+
+        steps.clear()
+        recipe.steps.forEachIndexed { index, text ->
+            steps.add(StepItem(index + 1, text))
+        }
+
+        viewModel.editingRecipeId = null // loaded, so coming back to this screen later does not fill it again
+    }
 
     Column(
         modifier = modifier
@@ -282,17 +316,17 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                     onClick = {
                         val name = cuisineOption.trim()
                         if (name.isNotEmpty()){
-                          viewModel.saveCuisine(
-                              onSave = {
-                                  viewModel.showMessage(
-                                      if (it) {
-                                          "Cuisine added"
-                                      } else {
-                                          "Cuisine is already in cuisines"
-                                      }
-                                  )
-                              },
-                              cuisine = Cuisine(cuisineName = name))
+                            viewModel.saveCuisine(
+                                onSave = {
+                                    viewModel.showMessage(
+                                        if (it) {
+                                            "Cuisine added"
+                                        } else {
+                                            "Cuisine is already in cuisines"
+                                        }
+                                    )
+                                },
+                                cuisine = Cuisine(cuisineName = name))
                         }
                     },
                     enabled = cuisineOption.isNotBlank(),
@@ -389,7 +423,7 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                 MacroTile("Fibre", "${roundNumber(calculated.fibre)} g", Modifier.weight(1f))
             }
 
-            InfoRow("Price", "0")
+            InfoRow("Price", roundNumber(calculatePrice(numbers)))
 
             HorizontalDivider()
 
@@ -483,6 +517,21 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                         steps = steps.map {it.text},
                     )
 
+                    // clear all fields, the lists above were copied when saving so this is safe
+                    name = ""
+                    cuisineOption = ""
+                    methodOption = ""
+                    cookTime = ""
+                    servesAmnt = ""
+                    notes = ""
+                    ownCalories = ""
+                    ownProtein = ""
+                    ownCarbs = ""
+                    ownFat = ""
+                    ownFibre = ""
+                    ingredients.clear()
+                    steps.clear()
+                    editingId = null
                 },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.weight(1f).height(48.dp),

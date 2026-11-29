@@ -45,6 +45,7 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 	var selectedCuisine by mutableStateOf<String?>(null)
 
 	var editingRecipeId by mutableStateOf<Int?>(null)
+	var editRequest by mutableStateOf<Int?>(null)
 
 	// ============== ingredients ==============
 
@@ -183,6 +184,13 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 
 	// ============== recipes ==============
 
+	fun deleteRecipe(recipeId: Int) {
+		viewModelScope.launch {
+			dao.deleteRecipe(recipeId)
+			message = "Recipe deleted"
+		}
+	}
+
 	fun saveRecipe(
 		recipe: Recipe,
 		cuisine: String,
@@ -272,6 +280,12 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 		editingRecipeId = recipeId
 	}
 
+	fun toggleFavourite(recipe: Recipe) {
+		viewModelScope.launch {
+			dao.setFavourite(recipe.recipeId, !recipe.isFavourite)
+		}
+	}
+
 	// one row for each ingredient, an ingredient listed twice is added together in grams
 	private suspend fun buildLines(recipeId: Int, items: List<IngredientItem>): List<RecipeIngredient> {
 		val rows = mutableListOf<RecipeIngredient>()
@@ -288,7 +302,7 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 				rows.add(RecipeIngredient(recipeId, ingredientId, quantity, unit.symbol, grams))
 			} else {
 				val total = rows[sameIndex].grams + grams
-				rows[sameIndex] = RecipeIngredient(recipeId, ingredientId, total, IngredientUnit.G.symbol, total)
+				rows[sameIndex] = RecipeIngredient(recipeId, ingredientId, total, unit.symbol, total)
 			}
 		}
 		return rows
