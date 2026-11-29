@@ -113,17 +113,10 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 
 	// ============== cuisines ==============
 
-	fun addCuisine (cuisine: Cuisine){
-		viewModelScope.launch {
-			db.withTransaction {
-				if (dao.findCuisineByName(cuisine.cuisineName) == null){
-					dao.insertCuisine(cuisine)
-				}
-			}
-		}
-	}
-
-	fun saveCuisine(cuisine: Cuisine){
+	fun saveCuisine(
+		onSave: (Boolean) -> Unit,
+		cuisine: Cuisine
+	){
 		viewModelScope.launch {
 			val saved = db.withTransaction {
 				val sameId = dao.findCuisineByName(cuisine.cuisineName.trim())
@@ -138,11 +131,7 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 					true
 				}
 			}
-			message = if(saved){
-				"Cuisine saved"
-			} else{
-				"${cuisine.cuisineName.trim()} is already in cuisines"
-			}
+			onSave(saved)
 		}
 	}
 
@@ -157,7 +146,10 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 
 	// ============== methods ==============
 
-	fun saveMethod(method: CookingMethod) {
+	fun saveMethod(
+		onSave: (Boolean) -> Unit,
+		method: CookingMethod
+	) {
 		viewModelScope.launch {
 			val saved = db.withTransaction {
 				val sameId = dao.findMethodByName(method.methodName.trim())
@@ -172,7 +164,7 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 					true
 				}
 			}
-			message = if (saved) "Cooking method saved" else "${method.methodName.trim()} is already in cooking methods"
+			onSave(saved)
 		}
 	}
 
@@ -194,15 +186,21 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 	) {
 		viewModelScope.launch {
 			db.withTransaction {
-				val cuisineId = if (cuisine.isEmpty()){
+				val cuisineName = cuisine.trim()
+				val methodName = method.trim()
+
+				val cuisineId = if (cuisineName.isEmpty()) {
 					null
 				} else {
-					dao.findCuisineByName(cuisine)
+					dao.findCuisineByName(cuisineName)
+						?: dao.insertCuisine(Cuisine(cuisineName = cuisineName)).toInt()
 				}
-				val methodId = if (method.isEmpty()) {
+
+				val methodId = if (methodName.isEmpty()) {
 					null
 				} else {
-					dao.findMethodByName(method)
+					dao.findMethodByName(methodName)
+						?: dao.insertMethod(CookingMethod(methodName = methodName, fatAdded = 0f)).toInt()
 				}
 
 				val savedRecipe = if (recipe.recipeId == 0) null else dao.getRecipe(recipe.recipeId)

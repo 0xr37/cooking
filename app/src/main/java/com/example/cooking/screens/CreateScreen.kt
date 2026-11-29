@@ -216,9 +216,35 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                 methods = methods,
                 onSaveIngredients = {viewModel.saveIngredient(it)},
                 onDeleteIngredient = {viewModel.deleteIngredient(it)},
-                onSaveCuisine = {viewModel.saveCuisine(it)},
+                onSaveCuisine = { cuisine ->
+                    viewModel.saveCuisine(
+                        onSave = {
+                            viewModel.showMessage(
+                                if (it) {
+                                    "Cuisine saved"
+                                } else {
+                                    "Cuisine is already in cuisines"
+                                }
+                            )
+                        },
+                        cuisine = cuisine
+                    )
+                },
                 onDeleteCuisine = {viewModel.deleteCuisine(it)},
-                onSaveMethod = {viewModel.saveMethod(it)},
+                onSaveMethod = { method ->
+                    viewModel.saveMethod(
+                        onSave = {
+                            viewModel.showMessage(
+                                if (it) {
+                                    "Cooking method saved"
+                                } else {
+                                    "Method is already in cooking methods"
+                                }
+                            )
+                        },
+                        method = method
+                    )
+                },
                 onDeleteMethod = {viewModel.deleteMethod(it)},
                 onMessage = {viewModel.showMessage(it)}
             )
@@ -256,7 +282,17 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                     onClick = {
                         val name = cuisineOption.trim()
                         if (name.isNotEmpty()){
-                          viewModel.addCuisine(Cuisine(cuisineName = name))
+                          viewModel.saveCuisine(
+                              onSave = {
+                                  viewModel.showMessage(
+                                      if (it) {
+                                          "Cuisine added"
+                                      } else {
+                                          "Cuisine is already in cuisines"
+                                      }
+                                  )
+                              },
+                              cuisine = Cuisine(cuisineName = name))
                         }
                     },
                     enabled = cuisineOption.isNotBlank(),
@@ -287,7 +323,18 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                     onClick = {
                         val name = methodOption.trim()
                         if (name.isNotEmpty()){
-                            viewModel.saveMethod(CookingMethod(methodName = name, fatAdded = 0f))
+                            viewModel.saveMethod(
+                                onSave = {
+                                    viewModel.showMessage(
+                                        if (it) {
+                                            "Cooking method saved"
+                                        } else {
+                                            "Method is already in cooking methods"
+                                        }
+                                    )
+                                },
+                                method = CookingMethod(methodName = name, fatAdded = 0f)
+                            )
                         }
                     },
                     enabled = methodOption.isNotBlank(),
@@ -431,7 +478,7 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                     viewModel.saveRecipe(
                         recipe = recipe,
                         cuisine = cuisineOption.trim(),
-                        method = methodOption,
+                        method = methodOption.trim(),
                         lines = ingredients.toList(),
                         steps = steps.map {it.text},
                     )
