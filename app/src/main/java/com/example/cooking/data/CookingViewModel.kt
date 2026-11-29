@@ -123,6 +123,66 @@ class CookingViewModel(application: Application) : AndroidViewModel(application)
 		}
 	}
 
+	fun saveCuisine(cuisine: Cuisine){
+		viewModelScope.launch {
+			val saved = db.withTransaction {
+				val sameId = dao.findCuisineByName(cuisine.cuisineName.trim())
+				if (sameId != null && sameId != cuisine.cuisineId){
+					false
+				} else{
+					if (cuisine.cuisineId == 0){
+						dao.insertCuisine(cuisine.copy(cuisineName = cuisine.cuisineName.trim()))
+					} else {
+						dao.updateCuisine(cuisine.copy(cuisineName = cuisine.cuisineName.trim()))
+					}
+					true
+				}
+			}
+			message = if(saved){
+				"Cuisine saved"
+			} else{
+				"${cuisine.cuisineName.trim()} is already in cuisines"
+			}
+		}
+	}
+
+	fun deleteCuisine(cuisine: Cuisine){
+		viewModelScope.launch{
+			db.withTransaction {
+				dao.deleteCuisine(cuisine.cuisineId)
+				message = "Cuisine deleted"
+			}
+		}
+	}
+
+	// ============== methods ==============
+
+	fun saveMethod(method: CookingMethod) {
+		viewModelScope.launch {
+			val saved = db.withTransaction {
+				val sameId = dao.findMethodByName(method.methodName.trim())
+				if (sameId != null && sameId != method.methodId) {
+					false
+				} else {
+					if (method.methodId == 0) {
+						dao.insertMethod(method.copy(methodName = method.methodName.trim()))
+					} else {
+						dao.updateMethod(method.copy(methodName = method.methodName.trim()))
+					}
+					true
+				}
+			}
+			message = if (saved) "Cooking method saved" else "${method.methodName.trim()} is already in cooking methods"
+		}
+	}
+
+	fun deleteMethod(method: CookingMethod) {
+		viewModelScope.launch {
+			dao.deleteMethod(method.methodId)
+			message = "Cooking method deleted"
+		}
+	}
+
 	// ============== recipes ==============
 
 	fun saveRecipe(

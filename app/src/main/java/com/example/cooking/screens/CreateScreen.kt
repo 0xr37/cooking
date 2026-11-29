@@ -69,7 +69,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.cooking.data.CookingMethod
 import com.example.cooking.data.CookingViewModel
+import com.example.cooking.data.Cuisine
 import com.example.cooking.data.IngredientItem
 import com.example.cooking.data.LineNumbers
 import com.example.cooking.data.Macros
@@ -98,7 +100,7 @@ enum class IngredientUnit(val symbol: String){
 fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
 
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
-    val options = listOf("Recipes", "Ingredients")
+    val options = listOf("Recipes", "Misc")
 
     var name by rememberSaveable{ mutableStateOf("") }
 
@@ -210,8 +212,14 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
         if (selectedIndex == 1){
             IngredientsPage(
                 ingredients = allIngredients,
+                cuisines = cuisines,
+                methods = methods,
                 onSaveIngredients = {viewModel.saveIngredient(it)},
                 onDeleteIngredient = {viewModel.deleteIngredient(it)},
+                onSaveCuisine = {viewModel.saveCuisine(it)},
+                onDeleteCuisine = {viewModel.deleteCuisine(it)},
+                onSaveMethod = {viewModel.saveMethod(it)},
+                onDeleteMethod = {viewModel.deleteMethod(it)},
                 onMessage = {viewModel.showMessage(it)}
             )
 
@@ -245,7 +253,13 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                 )
 
                 FilledTonalButton(
-                    onClick = {  },
+                    onClick = {
+                        val name = cuisineOption.trim()
+                        if (name.isNotEmpty()){
+                          viewModel.addCuisine(Cuisine(cuisineName = name))
+                        }
+                    },
+                    enabled = cuisineOption.isNotBlank(),
                     modifier = Modifier.height(56.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
@@ -270,7 +284,13 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                 )
 
                 FilledTonalButton(
-                    onClick = { },
+                    onClick = {
+                        val name = methodOption.trim()
+                        if (name.isNotEmpty()){
+                            viewModel.saveMethod(CookingMethod(methodName = name, fatAdded = 0f))
+                        }
+                    },
+                    enabled = methodOption.isNotBlank(),
                     modifier = Modifier.height(56.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {

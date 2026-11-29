@@ -42,6 +42,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.example.cooking.R
+import com.example.cooking.data.CookingMethod
+import com.example.cooking.data.Cuisine
 import kotlinx.coroutines.launch
 
 // one ingredient, all nutrition values are per 100 g
@@ -129,8 +131,14 @@ class IngredientFormState {
 @Composable
 fun IngredientsPage(
 	ingredients: List<Ingredients>, // shared with the recipes tab
+	cuisines: List<Cuisine>,
+	methods: List<CookingMethod>,
 	onSaveIngredients: (Ingredients) -> Unit,
 	onDeleteIngredient: (Ingredients) -> Unit,
+	onSaveCuisine: (Cuisine) -> Unit,
+	onDeleteCuisine: (Cuisine) -> Unit,
+	onSaveMethod: (CookingMethod) -> Unit,
+	onDeleteMethod: (CookingMethod) -> Unit,
 	onMessage: (String) -> Unit,
 	modifier: Modifier = Modifier
 ) {
@@ -138,12 +146,25 @@ fun IngredientsPage(
 	var searchText by remember { mutableStateOf("") }
 	val form = remember { IngredientFormState() }
 
+	var cuisineEdit by remember { mutableStateOf<Cuisine?>(null) }
+	var cuisineName by remember { mutableStateOf("") }
+	var methodEdit by remember { mutableStateOf<CookingMethod?>(null) }
+	var methodName by remember { mutableStateOf("") }
+	var methodFat by remember { mutableStateOf("") }
+
 	val listState = rememberLazyListState()
 	val scope = rememberCoroutineScope()
 
 
+	val query = searchText.trim()
 	val shownIngredients = ingredients.filter {
-		it.name.contains(searchText.trim(), ignoreCase = true)
+		it.name.contains(query, ignoreCase = true)
+	}
+	val shownCuisines = cuisines.filter{
+		it.cuisineName.contains(query, ignoreCase = true)
+	}
+	val shownMethods = methods.filter{
+		it.methodName.contains(query, ignoreCase = true)
 	}
 
 	Box(modifier = modifier.fillMaxSize()) {
@@ -179,6 +200,56 @@ fun IngredientsPage(
 				}
 			}
 
+			if (cuisineEdit != null) {
+				item(key = "cuisine_edit") {
+					SimpleTextEdit(
+						label = "Cuisine",
+						value = cuisineName,
+						onValueChange = { cuisineName = it },
+						onSave = {
+							onSaveCuisine(cuisineEdit!!.copy( // treat cuisine as non-null
+								cuisineName = cuisineName.trim())
+							)
+							cuisineEdit = null
+							cuisineName = ""
+							onMessage("Cuisine saved")
+						},
+						onCancel = {
+							cuisineEdit = null
+							cuisineName = ""
+						}
+					)
+				}
+			}
+
+			if (methodEdit != null) {
+				item(key = "method_edit") {
+					MethodEdit(
+						name = methodName,
+						onNameChange = { methodName = it },
+						fat = methodFat,
+						onFatChange = { methodFat = it },
+						onSave = {
+							onSaveMethod(methodEdit!!.copy(
+								methodName = methodName.trim(),
+								fatAdded = methodFat.replace(',', '.').toFloatOrNull() ?: 0f
+							))
+							methodEdit = null
+							methodName = ""
+							methodFat = ""
+							onMessage("Method saved")
+						},
+						onCancel = {
+							methodEdit = null
+							methodName = ""
+							methodFat = ""
+						}
+					)
+				}
+			}
+
+
+
 			item(key = "search") {
 				SearchField(
 					value = searchText,
@@ -213,6 +284,49 @@ fun IngredientsPage(
 					modifier = Modifier.animateItem()
 				)
 			}
+
+
+			item(key = "cuisine_divider") {
+				HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+			}
+			item(key = "cuisine_title") {
+				Text("Cuisines", style = MaterialTheme.typography.titleMedium)
+			}
+
+			items(shownCuisines, key = { "cuisine_${it.cuisineId}" }) { cuisine ->
+				CuisineRow(
+					name = cuisine.cuisineName,
+					onEdit = {
+						methodEdit = null
+						cuisineEdit = cuisine
+						cuisineName = cuisine.cuisineName
+						scope.launch { listState.animateScrollToItem(0) }
+					},
+					onDelete = { onDeleteCuisine(cuisine) }
+				)
+			}
+
+			item(key = "method_divider") {
+				HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+			}
+			item(key = "method_title") {
+				Text("Cooking methods", style = MaterialTheme.typography.titleMedium)
+			}
+
+			items(shownMethods, key = { "method_${it.methodId}" }) { method ->
+				MethodRow(
+					method = method,
+					onEdit = {
+						cuisineEdit = null
+						methodEdit = method
+						methodName = method.methodName
+						methodFat = formatNumber(method.fatAdded)
+						scope.launch { listState.animateScrollToItem(0) }
+					},
+					onDelete = { onDeleteMethod(method) }
+				)
+			}
+
 		}
 
 		FloatingActionButton(
@@ -230,16 +344,187 @@ fun IngredientsPage(
 	}
 }
 
+
+
+@Composable
+private fun CuisineRow(
+	name: String,
+	onEdit: () -> Unit,
+	onDelete: () -> Unit
+) {
+	var expanded by remember { mutableStateOf(false) }
+	Surface(
+		modifier = Modifier.fillMaxWidth().animateContentSize(),
+		color = MaterialTheme.colorScheme.surfaceContainer,
+		shape = RoundedCornerShape(20.dp),
+		shadowElevation = 1.dp
+	) {
+		Column {
+			Row(
+				modifier = Modifier.fillMaxWidth().height(56.dp)
+				.clickable { expanded = !expanded }
+				.padding(horizontal = 16.dp),
+				verticalAlignment = Alignment.CenterVertically)
+			{
+				Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+				Icon(painterResource(R.drawable.down_arrow), contentDescription = if (expanded) "Collapse" else "Expand", modifier = Modifier.size(20.dp))
+			}
+			if (expanded) SimpleRowButtons(onEdit, onDelete)
+		}
+	}
+}
+
+@Composable
+private fun MethodRow(
+	method: CookingMethod,
+	onEdit: () -> Unit,
+	onDelete: () -> Unit
+) {
+	var expanded by remember { mutableStateOf(false) }
+	Surface(modifier = Modifier.fillMaxWidth().animateContentSize(), color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(20.dp), shadowElevation = 1.dp) {
+		Column {
+			Row(modifier = Modifier.fillMaxWidth().height(56.dp).clickable { expanded = !expanded }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+				Text(method.methodName, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+				Icon(painterResource(R.drawable.down_arrow), contentDescription = if (expanded) "Collapse" else "Expand", modifier = Modifier.size(20.dp))
+			}
+			if (expanded) {
+				Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+					HorizontalDivider()
+					InfoRow("Fat added per 100 g", formatNumber(method.fatAdded))
+					SimpleRowButtons(onEdit, onDelete)
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun MethodEdit(
+	name: String,
+	onNameChange: (String) -> Unit,
+	fat: String,
+	onFatChange: (String) -> Unit,
+	onSave: () -> Unit,
+	onCancel: () -> Unit
+) {
+	SectionCard(title = "Edit cooking method") {
+		OutlinedTextField(
+			value = name,
+			onValueChange = onNameChange,
+			label = { Text("Method") },
+			modifier = Modifier.fillMaxWidth(),
+			singleLine = true
+		)
+
+		NumberField(
+			label = "Fat added per 100 g",
+			value = fat,
+			onValueChange = onFatChange,
+			modifier = Modifier.fillMaxWidth()
+		)
+		Row(
+			modifier = Modifier.fillMaxWidth(),
+			horizontalArrangement = Arrangement.spacedBy(8.dp)
+		) {
+			FilledTonalButton(onClick = onCancel, modifier = Modifier.weight(1f).height(48.dp)) { Text("Cancel") }
+			FilledTonalButton(onClick = onSave, enabled = name.isNotBlank(), modifier = Modifier.weight(1f).height(48.dp)) { Text("Save") }
+		}
+	}
+}
+
+@Composable
+private fun SimpleTextEdit(
+	label: String,
+	value: String,
+	onValueChange: (String) -> Unit,
+	onSave: () -> Unit,
+	onCancel: () -> Unit
+) {
+	SectionCard(title = "Edit $label") {
+		OutlinedTextField(
+			value = value,
+			onValueChange = onValueChange,
+			label = { Text(label) },
+			modifier = Modifier.fillMaxWidth(),
+			singleLine = true
+		)
+		Row(
+			modifier = Modifier.fillMaxWidth(),
+			horizontalArrangement = Arrangement.spacedBy(8.dp)
+		) {
+			FilledTonalButton(
+				onClick = onCancel,
+				modifier = Modifier.weight(1f).height(48.dp)
+			) {
+				Text("Cancel")
+			}
+			FilledTonalButton(
+				onClick = onSave,
+				enabled = value.isNotBlank(),
+				modifier = Modifier.weight(1f).height(48.dp)
+			) {
+				Text("Save")
+			}
+		}
+	}
+}
+
+
+@Composable
+private fun SimpleRowButtons(
+	onEdit: () -> Unit,
+	onDelete: () -> Unit
+) {
+	Row(
+		modifier = Modifier.fillMaxWidth()
+			.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+		horizontalArrangement = Arrangement.spacedBy(8.dp))
+	{
+		FilledTonalButton(
+			onClick = onEdit,
+			modifier = Modifier.weight(1f).height(48.dp),
+			shape = RoundedCornerShape(16.dp)
+		) {
+			Icon(
+				painterResource(R.drawable.edit),
+				contentDescription = "Edit row",
+				modifier = Modifier.size(18.dp)
+			)
+			Spacer(Modifier.width(8.dp))
+			Text("Edit")
+		}
+		FilledTonalButton(
+			onClick = onDelete,
+			modifier = Modifier.weight(1f).height(48.dp),
+			shape = RoundedCornerShape(16.dp),
+			colors = ButtonDefaults.filledTonalButtonColors(
+				containerColor = MaterialTheme.colorScheme.errorContainer,
+				contentColor = MaterialTheme.colorScheme.onErrorContainer
+			)
+		) {
+			Icon(
+				painterResource(R.drawable.move_image),
+				contentDescription = "Delete row",
+				modifier = Modifier.size(18.dp)
+			)
+			Spacer(Modifier.width(8.dp))
+			Text("Delete")
+		}
+	}
+}
+
+
 @Composable
 private fun SearchField(
 	value: String,
 	onValueChange: (String) -> Unit,
-	modifier: Modifier = Modifier
+	modifier: Modifier = Modifier,
+	placeholder: String = "Search ingredients"
 ) {
 	OutlinedTextField(
 		value = value,
 		onValueChange = onValueChange,
-		placeholder = { Text("Search ingredients") },
+		placeholder = { Text(placeholder) },
 		leadingIcon = {
 			Icon(
 				painterResource(R.drawable.move_image),
@@ -553,42 +838,7 @@ fun IngredientsRow(
 					}
 
 					// edit and delete buttons
-					Row(
-						modifier = Modifier.fillMaxWidth(),
-						horizontalArrangement = Arrangement.spacedBy(8.dp)
-					) {
-						FilledTonalButton(
-							onClick = onEdit,
-							modifier = Modifier.weight(1f).height(48.dp),
-							shape = RoundedCornerShape(16.dp)
-						) {
-							Icon(
-								painterResource(R.drawable.edit),
-								contentDescription = null,
-								modifier = Modifier.size(18.dp)
-							)
-							Spacer(modifier = Modifier.width(8.dp))
-							Text("Edit")
-						}
-
-						FilledTonalButton(
-							onClick = onDelete,
-							modifier = Modifier.weight(1f).height(48.dp),
-							shape = RoundedCornerShape(16.dp),
-							colors = ButtonDefaults.filledTonalButtonColors(
-								containerColor = MaterialTheme.colorScheme.errorContainer,
-								contentColor = MaterialTheme.colorScheme.onErrorContainer
-							)
-						) {
-							Icon(
-								painterResource(R.drawable.move_image),
-								contentDescription = null,
-								modifier = Modifier.size(18.dp)
-							)
-							Spacer(modifier = Modifier.width(8.dp))
-							Text("Delete")
-						}
-					}
+					SimpleRowButtons(onEdit, onDelete)
 				}
 			}
 		}

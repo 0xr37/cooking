@@ -35,10 +35,25 @@ interface CookingDao {
 	@Insert
 	suspend fun insertCuisine(cuisine: Cuisine): Long
 
+	@Update
+	suspend fun updateCuisine(cuisine: Cuisine)
+
+	@Query("DELETE FROM cuisine WHERe cuisine_id = :cuisineId")
+	suspend fun deleteCuisine(cuisineId: Int)
+
 	// methods
 
 	@Query("SELECT method_id FROM cooking_method WHERE method_name = :name")
 	suspend fun findMethodByName(name: String): Int?
+
+	@Insert
+	suspend fun insertMethod(method: CookingMethod): Long
+
+	@Update
+	suspend fun updateMethod(method: CookingMethod)
+
+	@Query("DELETE FROM cooking_method WHERE method_id = :methodId")
+	suspend fun deleteMethod(methodId: Int)
 
 	// recipe
 
