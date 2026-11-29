@@ -102,13 +102,9 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
 
     var name by rememberSaveable{ mutableStateOf("") }
 
-    val cuisineOptions = listOf("1", "2", "3")
-    var cuisineOption by rememberSaveable {mutableStateOf(cuisineOptions.first())}
+    var cuisineOption by rememberSaveable {mutableStateOf("")}
 
-    var showNewCuisine by rememberSaveable { mutableStateOf(false)}
 
-    val methodOptions = listOf("Oven", "Fried", "Air-fryer")
-    var methodOption by rememberSaveable {mutableStateOf(methodOptions.first()) }
 
     var cookTime by rememberSaveable {mutableStateOf("") }
     var servesAmnt by rememberSaveable {mutableStateOf("") }
@@ -126,7 +122,14 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
 
 
     val allIngredients by viewModel.ingredients.collectAsState()
+    val cuisines by viewModel.cuisines.collectAsState()
+    val cuisineOptions = cuisines.map {it.cuisineName}
     val methods by viewModel.methods.collectAsState()
+    val methodOptions = methods.map {it.methodName}
+    var methodOption by rememberSaveable {mutableStateOf("") }
+
+    // id of the recipe being edited
+    var editingId by rememberSaveable { mutableStateOf<Int?>(null) }
 
     //
     val numbers = lineNumbers(ingredients, allIngredients) // macros of each ingredient added
@@ -232,16 +235,17 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                DropdownField(
+
+                DropdownTextField(
                     modifier = Modifier.weight(1f),
                     label = "Cuisine",
                     value = cuisineOption,
-                    options = cuisineOptions,
-                    onChange = { cuisineOption = it }
+                    onValueChange = {cuisineOption = it},
+                    options = cuisineOptions
                 )
 
                 FilledTonalButton(
-                    onClick = { showNewCuisine = true },
+                    onClick = {  },
                     modifier = Modifier.height(56.dp),
                     shape = RoundedCornerShape(16.dp)
                 ) {
@@ -249,13 +253,30 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                 }
             }
 
-            DropdownField(
+            // method to cook
+            // have to add option to modify them and modify the fat it adds per 100g
+            // do later cba atm
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                label = "Method",
-                value = methodOption,
-                options = methodOptions,
-                onChange = {methodOption = it}
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ){
+                DropdownTextField(
+                    modifier = Modifier.weight(1f),
+                    label = "Method",
+                    value = methodOption,
+                    options = methodOptions,
+                    onValueChange = { methodOption = it }
+                )
+
+                FilledTonalButton(
+                    onClick = { },
+                    modifier = Modifier.height(56.dp),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text("Add")
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -375,7 +396,7 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
             FilledTonalButton(
                 onClick = {
                     val recipe = Recipe(
-                        recipeId = (recipes.maxOfOrNull { it.recipeId } ?: 0) + 1,
+                        recipeId = editingId ?: 0,
                         recipeName = name.trim(),
                         cookTimeMinutes = cookTime.toNumber()?.toInt() ?: 0,
                         servings = (servesAmnt.toNumber()?.toInt() ?: 1).coerceAtLeast(1),
@@ -387,7 +408,13 @@ fun CreateScreen(viewModel: CookingViewModel, modifier: Modifier = Modifier){
                         overrideFibre = ownFibre.toNumber()
                     )
 
-                    recipes.add(recipe)
+                    viewModel.saveRecipe(
+                        recipe = recipe,
+                        cuisine = cuisineOption.trim(),
+                        method = methodOption,
+                        lines = ingredients.toList(),
+                        steps = steps.map {it.text},
+                    )
 
                 },
                 enabled = name.isNotBlank(),
@@ -502,9 +529,10 @@ fun IngredientsEditor(
     val canAdd = ingrName.isNotBlank() && ingrAmount.isNotBlank()
 
     // type the ingredient, matching ones from the ingredients tab show as suggestions
-    IngredientNameField(
+    DropdownTextField(
         value = ingrName,
         onValueChange = { ingrName = it },
+        label = "Ingredients",
         options = allIngredients.map { it.name }
     )
 
@@ -590,10 +618,11 @@ fun IngredientsEditor(
 // text field where you type an ingredient and get suggestions under it
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun IngredientNameField(
+private fun DropdownTextField(
     value: String,
     onValueChange: (String) -> Unit,
     options: List<String>,
+    label: String,
     modifier: Modifier = Modifier
 ) {
 
@@ -614,7 +643,7 @@ private fun IngredientNameField(
         onExpandedChange = { expanded = it }
     ) {
         OutlinedTextField(
-            label = { Text("Ingredient") },
+            label = { Text(label) },
             value = value,
             onValueChange = {
                 onValueChange(it)
