@@ -100,7 +100,7 @@
     <string name="save_changes">Save changes</string>
     <string name="fetch_macros">Fetch macros</string>
     <string name="fetching_macros">Fetching…</string>
-    <string name="cant_fetch_macros">Can\'t fetch macro data</string>
+    <string name="cant_fetch_macros">Can\'t fetch macro data, try again later</string>
 
     <!-- Recipes screen -->
     <string name="search_recipes">Search recipes</string>

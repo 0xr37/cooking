@@ -100,7 +100,7 @@
     <string name="save_changes">Zapisz zmiany</string>
     <string name="fetch_macros">Pobierz makroskładniki</string>
     <string name="fetching_macros">Pobieranie…</string>
-    <string name="cant_fetch_macros">Nie można pobrać danych</string>
+    <string name="cant_fetch_macros">Nie można pobrać danych, spróbuj ponownie później</string>
 
     <!-- Recipes screen -->
     <string name="search_recipes">Szukaj przepisów</string>
